@@ -1,0 +1,14 @@
+version: v0.4.0
+catalog:
+  name: hpcsc
+  source: https://github.com/hpcsc/feature-compose
+  path: catalog
+  commit: 89944fe80e2df5a165b051b5116c8d1ff4950469
+starter: go
+name: guards
+options:
+  go-version: 1.27.5
+  module: github.com/hpcsc/guards
+features:
+  cli: {}
+requested: [cli]
