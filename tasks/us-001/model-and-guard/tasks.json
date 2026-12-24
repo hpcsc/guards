@@ -97,7 +97,7 @@
     },
     {
       "n": 6,
-      "done": false,
+      "done": true,
       "title": "Implement the no-import-up guard over added depends facts",
       "language": "Go",
       "testable": true,
@@ -114,7 +114,7 @@
     },
     {
       "n": 7,
-      "done": false,
+      "done": true,
       "title": "Produce a finding that names file, line, check, and layers",
       "language": "Go",
       "testable": true,
