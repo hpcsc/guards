@@ -1,0 +1,18 @@
+design: planned
+types:
+  - name: Layers
+    package: config
+    change: new
+    does: holds a repository's layer declaration, the order and the map
+    owns: [validity of the order and map, which layer a package path belongs to]
+    fields: [Order, Map]
+    methods: [LayerFor]
+functions:
+  - Load(dir) (Layers, error)
+words:
+  - concept: a named group of folders whose dependencies may point only downward
+    word: layer
+    not: [tier, level]
+  - concept: the folder-prefix patterns that assign packages to a layer
+    word: layer map
+    not: [boundaries, globs]

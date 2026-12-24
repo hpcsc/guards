@@ -1,0 +1,44 @@
+{
+  "story": "Run a layer-direction check over changed Go files",
+  "story_id": "guards/US-001",
+  "tasks_file": "tasks/us-001/run-options/tasks.md",
+  "tasks": [
+    {
+      "n": 1,
+      "done": false,
+      "title": "Print findings as JSON",
+      "language": "Go",
+      "testable": true,
+      "certainty": "low",
+      "blast_radius": "high",
+      "patterns_to_follow": [],
+      "depends_on": [],
+      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go", "internal/guard/noimportup.go"]
+    },
+    {
+      "n": 2,
+      "done": false,
+      "title": "Run only the named guard",
+      "language": "Go",
+      "testable": true,
+      "certainty": "low",
+      "blast_radius": "low",
+      "patterns_to_follow": [],
+      "depends_on": [],
+      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go"]
+    },
+    {
+      "n": 3,
+      "done": false,
+      "title": "Run over the whole tree instead of the changed surface",
+      "language": "Go",
+      "testable": true,
+      "certainty": "low",
+      "blast_radius": "low",
+      "patterns_to_follow": [],
+      "depends_on": [],
+      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go"]
+    }
+  ],
+  "design_file": "tasks/us-001/run-options/design.yaml"
+}

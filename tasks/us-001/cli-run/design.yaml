@@ -1,0 +1,15 @@
+design: planned
+types:
+  - name: RunOptions
+    package: cli
+    change: new
+    does: holds the flags and positionals that select a run's comparison range and reporting
+    owns: [which base and head to compare]
+    fields: [Base, Range, ExitCode]
+    methods: []
+functions:
+  - run(ctx, cmd) error
+words:
+  - concept: the two refs a run compares
+    word: range
+    not: [span, window]

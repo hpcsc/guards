@@ -1,0 +1,53 @@
+design: planned
+types:
+  - name: Model
+    package: model
+    change: new
+    does: holds the facts read from a ref, a set of modules and dependencies
+    owns: [the set of facts, equality of two models]
+    fields: [Modules, Depends]
+    methods: []
+  - name: Adapter
+    package: adapter/golang
+    change: new
+    does: builds the Go model of a source tree at a ref
+    owns: [loading packages, resolving layers, emitting module and depends facts]
+    fields: []
+    methods: [Build]
+  - name: Diff
+    package: core
+    change: new
+    does: subtracts the base model from the head model into the added facts
+    owns: [which facts a branch added]
+    fields: [Added]
+    methods: []
+  - name: Guard
+    package: guard
+    change: new
+    does: inspects added depends facts and reports imports that point up the layer list
+    owns: [the no-import-up rule]
+    fields: [Layers]
+    methods: [Check]
+  - name: Finding
+    package: guard
+    change: new
+    does: records one broken guard with its location and its check name
+    owns: [file, line, check name, the layers involved]
+    fields: [File, Line, Check, From, To]
+    methods: []
+functions:
+  - Build(ref, layers) (Model, error)
+  - Diff(base, head Model) Model
+words:
+  - concept: one fact about a package and its layer
+    word: module
+    not: [package, unit]
+  - concept: one import from one module to another
+    word: depends
+    not: [imports, edge]
+  - concept: the facts the head model added over the base model
+    word: added
+    not: [delta, changes]
+  - concept: one broken guard
+    word: finding
+    not: [error, violation, issue]
