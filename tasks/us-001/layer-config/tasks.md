@@ -48,10 +48,10 @@ The repo has no config type yet. `go.yaml.in/yaml/v3` is already an indirect dep
 **Behavior:** A `Layers` value that is inconsistent — an empty order, a map key that names no layer in the order, a glob that is not a folder prefix — is refused at load time with a message naming the defect.
 
 **Acceptance Criteria:**
-- [ ] An empty layer order is refused
-- [ ] A map key that does not appear in the order is refused
-- [ ] A layer named in the order that has no entry in the map is refused
-- [ ] A valid document passes validation
+- [x] An empty layer order is refused
+- [x] A map key that does not appear in the order is refused
+- [x] A layer named in the order that has no entry in the map is refused
+- [x] A valid document passes validation
 
 **Affected Files/Modules:**
 - `internal/config/layers.go` — the validation rule

@@ -23,7 +23,7 @@
     },
     {
       "n": 2,
-      "done": false,
+      "done": true,
       "title": "Validate the parsed layers",
       "language": "Go",
       "testable": true,
