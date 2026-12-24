@@ -42,7 +42,7 @@
     },
     {
       "n": 3,
-      "done": false,
+      "done": true,
       "title": "Resolve a package path to a layer through the layer map",
       "language": "Go",
       "testable": true,

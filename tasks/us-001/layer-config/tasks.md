@@ -75,9 +75,9 @@ The repo has no config type yet. `go.yaml.in/yaml/v3` is already an indirect dep
 **Behavior:** Given a package path, a `Layers` value reports the layer whose globs prefix-match it, and reports no layer when no glob matches.
 
 **Acceptance Criteria:**
-- [ ] A path under a mapped prefix resolves to that prefix's layer
-- [ ] A path no prefix matches resolves to no layer
-- [ ] When two prefixes of different layers could match a path, the result is deterministic and one of them
+- [x] A path under a mapped prefix resolves to that prefix's layer
+- [x] A path no prefix matches resolves to no layer
+- [x] When two prefixes of different layers could match a path, the result is deterministic and one of them
 
 **Affected Files/Modules:**
 - `internal/config/layers.go` — the path-to-layer resolution

@@ -43,13 +43,13 @@ func (l Layers) Validate() error {
 		}
 	}
 	for _, name := range l.Order {
-		globs := l.Map[name]
-		if len(globs) == 0 {
+		prefixes := l.Map[name]
+		if len(prefixes) == 0 {
 			return fmt.Errorf("layer %q in order has no entry in map", name)
 		}
-		for _, glob := range globs {
-			if !l.isFolderPrefix(glob) {
-				return fmt.Errorf("glob %q of layer %q is not a folder prefix", glob, name)
+		for _, prefix := range prefixes {
+			if !l.isFolderPrefix(prefix) {
+				return fmt.Errorf("prefix %q of layer %q is not a folder prefix", prefix, name)
 			}
 		}
 	}
@@ -57,15 +57,43 @@ func (l Layers) Validate() error {
 	return nil
 }
 
-func (l Layers) isFolderPrefix(glob string) bool {
-	if !strings.HasSuffix(glob, "/") {
+func (l Layers) isFolderPrefix(prefix string) bool {
+	if !strings.HasSuffix(prefix, "/") {
 		return false
 	}
-	for _, part := range strings.Split(strings.TrimSuffix(glob, "/"), "/") {
+	for _, part := range strings.Split(strings.TrimSuffix(prefix, "/"), "/") {
 		if part == "" || part == "." || part == ".." {
 			return false
 		}
 		if _, err := path.Match(part, part); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+func (l Layers) LayerFor(relPath string) (string, bool) {
+	parts := strings.Split(strings.Trim(relPath, "/"), "/")
+	bestLayer := ""
+	bestDepth := 0
+	for _, name := range l.Order {
+		for _, prefix := range l.Map[name] {
+			prefixParts := strings.Split(strings.TrimSuffix(prefix, "/"), "/")
+			if len(prefixParts) > bestDepth && l.matches(parts, prefixParts) {
+				bestDepth = len(prefixParts)
+				bestLayer = name
+			}
+		}
+	}
+	return bestLayer, bestDepth > 0
+}
+
+func (l Layers) matches(parts, prefixParts []string) bool {
+	if len(prefixParts) > len(parts) {
+		return false
+	}
+	for i, seg := range prefixParts {
+		if ok, _ := path.Match(seg, parts[i]); !ok {
 			return false
 		}
 	}
