@@ -127,9 +127,9 @@ The repo has no config type yet. `go.yaml.in/yaml/v3` is already an indirect dep
 **Behavior:** The guards repository gains a `.guards.yml` whose layer order and map express the layering the repository intends, so the tool can guard its own layer rules from the start.
 
 **Acceptance Criteria:**
-- [ ] `.guards.yml` exists at the repository root and parses under Task 4's `Load`
-- [ ] Its layer order and map cover the packages the repository currently has and the new `internal/config` package
-- [ ] Running the built binary against this config produces no validation error
+- [x] `.guards.yml` exists at the repository root and parses under Task 4's `Load`
+- [x] Its layer order and map cover the packages the repository currently has and the new `internal/config` package
+- [x] Running the built binary against this config produces no validation error
 
 **Affected Files/Modules:**
 - `.guards.yml` — the layer declaration

@@ -80,7 +80,7 @@
     },
     {
       "n": 5,
-      "done": false,
+      "done": true,
       "title": "Ship a config file that declares the layers of the guards repository itself",
       "language": "Go",
       "testable": false,
