@@ -24,8 +24,8 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** A `Model` value is a set of facts, with `module(id, layer)` and `depends(from, to)` as the two fact kinds this deliverable carries.
 
 **Acceptance Criteria:**
-- [ ] A `Model` can hold module facts and depends facts and report them back unchanged
-- [ ] A module fact records a package id and an optional layer; a depends fact records a from and a to package id
+- [x] A `Model` can hold module facts and depends facts and report them back unchanged
+- [x] A module fact records a package id and an optional layer; a depends fact records a from and a to package id
 
 **Affected Files/Modules:**
 - `internal/model/model.go` — the `Model`, `Module`, and `Depends` types
@@ -49,8 +49,8 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** Given a directory and a `Layers` value, the Go adapter loads that tree's packages and produces a module fact for each, with the layer resolved from the layer map.
 
 **Acceptance Criteria:**
-- [ ] Loading a directory of Go packages produces one module fact per package, its id being the package import path
-- [ ] A package whose path matches a layer glob carries that layer; one that matches nothing carries no layer
+- [x] Loading a directory of Go packages produces one module fact per package, its id being the package import path
+- [x] A package whose path matches a layer glob carries that layer; one that matches nothing carries no layer
 
 **Affected Files/Modules:**
 - `internal/adapter/golang/adapter.go` — package loading and module-fact emission
@@ -75,9 +75,9 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** For each package's imports, the adapter emits a `depends(from, to)` fact when the imported package is part of the loaded module, and omits external imports.
 
 **Acceptance Criteria:**
-- [ ] A package importing another package in the same module produces a depends fact from the importer to the import
-- [ ] An import of a package outside the module produces no depends fact
-- [ ] A package with no imports produces no depends facts
+- [x] A package importing another package in the same module produces a depends fact from the importer to the import
+- [x] An import of a package outside the module produces no depends fact
+- [x] A package with no imports produces no depends facts
 
 **Affected Files/Modules:**
 - `internal/adapter/golang/adapter.go` — import walking and depends-fact emission
@@ -101,8 +101,8 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** The adapter builds the model of the tree as it exists at a given ref, so a caller can build the model at base and at head.
 
 **Acceptance Criteria:**
-- [ ] Building at a ref named by the caller returns the model of that ref's tree
-- [ ] Building defaults to the working tree when no ref is given
+- [x] Building at a ref named by the caller returns the model of that ref's tree
+- [x] Building defaults to the working tree when no ref is given
 
 **Affected Files/Modules:**
 - `internal/adapter/golang/adapter.go` — the ref-to-tree checkout entry point
@@ -126,9 +126,9 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** Given a base model and a head model, the core produces the added facts — facts present in head and absent in base.
 
 **Acceptance Criteria:**
-- [ ] A depends fact present in head but absent in base is reported as added
-- [ ] A depends fact present in both models is not reported
-- [ ] A depends fact present only in base is not reported
+- [x] A depends fact present in head but absent in base is reported as added
+- [x] A depends fact present in both models is not reported
+- [x] A depends fact present only in base is not reported
 
 **Affected Files/Modules:**
 - `internal/core/diff.go` — the set-difference over facts
@@ -152,9 +152,9 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** The no-import-up guard inspects each added `depends(from, to)` fact and reports a breach when `from` sits in a layer higher than `to`.
 
 **Acceptance Criteria:**
-- [ ] An added depends fact whose `from` layer is higher than its `to` layer produces a finding
-- [ ] An added depends fact whose `from` layer is lower than or equal to its `to` layer produces no finding
-- [ ] An added depends fact where either side has no layer produces no finding (an unmapped package is not judged)
+- [x] An added depends fact whose `from` layer is higher than its `to` layer produces a finding
+- [x] An added depends fact whose `from` layer is lower than or equal to its `to` layer produces no finding
+- [x] An added depends fact where either side has no layer produces no finding (an unmapped package is not judged)
 
 **Affected Files/Modules:**
 - `internal/guard/noimportup.go` — the guard
@@ -178,8 +178,8 @@ The repo has no model or adapter or core package. `internal/config` supplies `La
 **Behavior:** A guard breach becomes a `Finding` carrying the file, the line, the check name `no-import-up`, and the two layers involved.
 
 **Acceptance Criteria:**
-- [ ] A finding carries a file, a line, a check name of `no-import-up`, and the two layers involved
-- [ ] The file and line come from the changed file whose new import created the added fact
+- [x] A finding carries a file, a line, a check name of `no-import-up`, and the two layers involved
+- [x] The file and line come from the changed file whose new import created the added fact
 
 **Affected Files/Modules:**
 - `internal/guard/noimportup.go` — the `Finding` value and its population

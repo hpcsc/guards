@@ -1,0 +1,119 @@
+//go:build unit
+
+package model_test
+
+import (
+	"testing"
+
+	"github.com/hpcsc/guards/internal/model"
+	"github.com/stretchr/testify/require"
+)
+
+func TestModel(t *testing.T) {
+	t.Run("round trip", func(t *testing.T) {
+		t.Run("module facts survive a round trip unchanged", func(t *testing.T) {
+			m := model.Model{
+				Modules: []model.Module{
+					{ID: "github.com/hpcsc/guards/internal/domain", Layer: "domain"},
+					{ID: "github.com/hpcsc/guards/internal/app", Layer: "application"},
+				},
+			}
+
+			require.Equal(t, "github.com/hpcsc/guards/internal/domain", m.Modules[0].ID)
+			require.Equal(t, "domain", m.Modules[0].Layer)
+			require.Equal(t, "github.com/hpcsc/guards/internal/app", m.Modules[1].ID)
+			require.Equal(t, "application", m.Modules[1].Layer)
+		})
+
+		t.Run("depends facts survive a round trip unchanged", func(t *testing.T) {
+			m := model.Model{
+				Depends: []model.Depends{
+					{From: "github.com/hpcsc/guards/internal/app", To: "github.com/hpcsc/guards/internal/domain", SourceFile: "internal/app/run.go", SourceLine: 5},
+				},
+			}
+
+			require.Equal(t, "github.com/hpcsc/guards/internal/app", m.Depends[0].From)
+			require.Equal(t, "github.com/hpcsc/guards/internal/domain", m.Depends[0].To)
+			require.Equal(t, "internal/app/run.go", m.Depends[0].SourceFile)
+			require.Equal(t, 5, m.Depends[0].SourceLine)
+		})
+
+		t.Run("a module fact records an id and an optional layer", func(t *testing.T) {
+			mapped := model.Module{ID: "pkg", Layer: "domain"}
+			unmapped := model.Module{ID: "other"}
+
+			require.Equal(t, "domain", mapped.Layer)
+			require.Empty(t, unmapped.Layer)
+		})
+
+		t.Run("a depends fact records a from and a to package id", func(t *testing.T) {
+			d := model.Depends{From: "pkg/a", To: "pkg/b"}
+
+			require.Equal(t, "pkg/a", d.From)
+			require.Equal(t, "pkg/b", d.To)
+		})
+	})
+
+	t.Run("AddedDepends", func(t *testing.T) {
+		fromAtoB := model.Depends{From: "pkg/a", To: "pkg/b", SourceFile: "pkg/a/a.go", SourceLine: 3}
+		fromBtoC := model.Depends{From: "pkg/b", To: "pkg/c", SourceFile: "pkg/b/b.go", SourceLine: 5}
+
+		t.Run("a depends fact present in head but absent in base is reported as added", func(t *testing.T) {
+			base := model.Model{}
+			head := model.Model{Depends: []model.Depends{fromAtoB}}
+
+			added := head.AddedDepends(base)
+			require.Equal(t, []model.Depends{fromAtoB}, added)
+		})
+
+		t.Run("a depends fact present in both models is not reported", func(t *testing.T) {
+			base := model.Model{Depends: []model.Depends{fromAtoB}}
+			head := model.Model{Depends: []model.Depends{fromAtoB}}
+
+			added := head.AddedDepends(base)
+			require.Empty(t, added)
+		})
+
+		t.Run("a depends fact present only in base is not reported", func(t *testing.T) {
+			base := model.Model{Depends: []model.Depends{fromAtoB}}
+			head := model.Model{}
+
+			added := head.AddedDepends(base)
+			require.Empty(t, added)
+		})
+
+		t.Run("a depends fact with a different from is treated as distinct", func(t *testing.T) {
+			base := model.Model{Depends: []model.Depends{{From: "pkg/x", To: "pkg/y"}}}
+			head := model.Model{Depends: []model.Depends{fromAtoB}}
+
+			added := head.AddedDepends(base)
+			require.Equal(t, []model.Depends{fromAtoB}, added)
+		})
+
+		t.Run("multiple added facts are all reported", func(t *testing.T) {
+			base := model.Model{}
+			head := model.Model{Depends: []model.Depends{fromAtoB, fromBtoC}}
+
+			added := head.AddedDepends(base)
+			require.Len(t, added, 2)
+			require.Contains(t, added, fromAtoB)
+			require.Contains(t, added, fromBtoC)
+		})
+
+		t.Run("empty base yields all head facts as added", func(t *testing.T) {
+			base := model.Model{}
+			head := model.Model{Depends: []model.Depends{fromAtoB, fromBtoC}}
+
+			added := head.AddedDepends(base)
+			require.Len(t, added, 2)
+		})
+
+		t.Run("empty head yields no added facts", func(t *testing.T) {
+			base := model.Model{Depends: []model.Depends{fromAtoB}}
+			head := model.Model{}
+
+			added := head.AddedDepends(base)
+			require.Empty(t, added)
+		})
+	})
+}

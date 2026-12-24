@@ -5,15 +5,20 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Define the model and its facts",
       "language": "Go",
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/greeting/greeting.go:8-14"],
+      "patterns_to_follow": [
+        "internal/greeting/greeting.go:8-14"
+      ],
       "depends_on": [],
-      "affected_files": ["internal/model/model.go", "internal/model/model_test.go"]
+      "affected_files": [
+        "internal/model/model.go",
+        "internal/model/model_test.go"
+      ]
     },
     {
       "n": 2,
@@ -24,8 +29,14 @@
       "certainty": "low",
       "blast_radius": "low",
       "patterns_to_follow": [],
-      "depends_on": [1],
-      "affected_files": ["internal/adapter/golang/adapter.go", "internal/adapter/golang/adapter_test.go", "go.mod"]
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/adapter/golang/adapter.go",
+        "internal/adapter/golang/adapter_test.go",
+        "go.mod"
+      ]
     },
     {
       "n": 3,
@@ -35,9 +46,16 @@
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["task:1"],
-      "depends_on": [2],
-      "affected_files": ["internal/adapter/golang/adapter.go", "internal/adapter/golang/adapter_test.go"]
+      "patterns_to_follow": [
+        "task:1"
+      ],
+      "depends_on": [
+        2
+      ],
+      "affected_files": [
+        "internal/adapter/golang/adapter.go",
+        "internal/adapter/golang/adapter_test.go"
+      ]
     },
     {
       "n": 4,
@@ -47,9 +65,16 @@
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/cli/release/updater.go:53-55"],
-      "depends_on": [3],
-      "affected_files": ["internal/adapter/golang/adapter.go", "internal/adapter/golang/adapter_test.go"]
+      "patterns_to_follow": [
+        "internal/cli/release/updater.go:53-55"
+      ],
+      "depends_on": [
+        3
+      ],
+      "affected_files": [
+        "internal/adapter/golang/adapter.go",
+        "internal/adapter/golang/adapter_test.go"
+      ]
     },
     {
       "n": 5,
@@ -59,9 +84,16 @@
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["task:1"],
-      "depends_on": [1],
-      "affected_files": ["internal/core/diff.go", "internal/core/diff_test.go"]
+      "patterns_to_follow": [
+        "task:1"
+      ],
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/core/diff.go",
+        "internal/core/diff_test.go"
+      ]
     },
     {
       "n": 6,
@@ -72,8 +104,13 @@
       "certainty": "low",
       "blast_radius": "low",
       "patterns_to_follow": [],
-      "depends_on": [5],
-      "affected_files": ["internal/guard/noimportup.go", "internal/guard/noimportup_test.go"]
+      "depends_on": [
+        5
+      ],
+      "affected_files": [
+        "internal/guard/noimportup.go",
+        "internal/guard/noimportup_test.go"
+      ]
     },
     {
       "n": 7,
@@ -83,9 +120,16 @@
       "testable": true,
       "certainty": "medium",
       "blast_radius": "low",
-      "patterns_to_follow": ["task:6"],
-      "depends_on": [6],
-      "affected_files": ["internal/guard/noimportup.go", "internal/guard/noimportup_test.go"]
+      "patterns_to_follow": [
+        "task:6"
+      ],
+      "depends_on": [
+        6
+      ],
+      "affected_files": [
+        "internal/guard/noimportup.go",
+        "internal/guard/noimportup_test.go"
+      ]
     }
   ],
   "design_file": "tasks/us-001/model-and-guard/design.yaml"
