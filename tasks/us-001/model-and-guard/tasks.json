@@ -22,7 +22,7 @@
     },
     {
       "n": 2,
-      "done": false,
+      "done": true,
       "title": "Load Go packages and emit module facts",
       "language": "Go",
       "testable": true,
@@ -40,7 +40,7 @@
     },
     {
       "n": 3,
-      "done": false,
+      "done": true,
       "title": "Emit depends facts from imports",
       "language": "Go",
       "testable": true,
@@ -59,7 +59,7 @@
     },
     {
       "n": 4,
-      "done": false,
+      "done": true,
       "title": "Build the model at a git ref",
       "language": "Go",
       "testable": true,
@@ -78,7 +78,7 @@
     },
     {
       "n": 5,
-      "done": false,
+      "done": true,
       "title": "Diff two models into added facts",
       "language": "Go",
       "testable": true,
