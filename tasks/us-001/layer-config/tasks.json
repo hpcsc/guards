@@ -5,15 +5,21 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Parse the layer order and layer map from the config file",
       "language": "Go",
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/greeting/greeting_test.go:12-26"],
+      "patterns_to_follow": [
+        "internal/greeting/greeting_test.go:12-26"
+      ],
       "depends_on": [],
-      "affected_files": ["internal/config/layers.go", "internal/config/layers_test.go", "go.mod"]
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/layers_test.go",
+        "go.mod"
+      ]
     },
     {
       "n": 2,
@@ -23,9 +29,16 @@
       "testable": true,
       "certainty": "low",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/cli/adapter.go:17-26"],
-      "depends_on": [1],
-      "affected_files": ["internal/config/layers.go", "internal/config/layers_test.go"]
+      "patterns_to_follow": [
+        "internal/cli/adapter.go:17-26"
+      ],
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/layers_test.go"
+      ]
     },
     {
       "n": 3,
@@ -35,9 +48,16 @@
       "testable": true,
       "certainty": "medium",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/greeting/greeting_test.go:12-26"],
-      "depends_on": [2],
-      "affected_files": ["internal/config/layers.go", "internal/config/layers_test.go"]
+      "patterns_to_follow": [
+        "internal/greeting/greeting_test.go:12-26"
+      ],
+      "depends_on": [
+        2
+      ],
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/layers_test.go"
+      ]
     },
     {
       "n": 4,
@@ -47,9 +67,16 @@
       "testable": true,
       "certainty": "medium",
       "blast_radius": "low",
-      "patterns_to_follow": ["internal/cli/release/updater.go:53-55"],
-      "depends_on": [3],
-      "affected_files": ["internal/config/load.go", "internal/config/load_test.go"]
+      "patterns_to_follow": [
+        "internal/cli/release/updater.go:53-55"
+      ],
+      "depends_on": [
+        3
+      ],
+      "affected_files": [
+        "internal/config/load.go",
+        "internal/config/load_test.go"
+      ]
     },
     {
       "n": 5,
@@ -59,9 +86,15 @@
       "testable": false,
       "certainty": "medium",
       "blast_radius": "low",
-      "patterns_to_follow": ["PROPOSAL.md:153-170"],
-      "depends_on": [4],
-      "affected_files": [".guards.yml"]
+      "patterns_to_follow": [
+        "PROPOSAL.md:153-170"
+      ],
+      "depends_on": [
+        4
+      ],
+      "affected_files": [
+        ".guards.yml"
+      ]
     }
   ],
   "design_file": "tasks/us-001/layer-config/design.yaml"

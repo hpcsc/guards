@@ -22,8 +22,8 @@ The repo has no config type yet. `go.yaml.in/yaml/v3` is already an indirect dep
 **Behavior:** A `Layers` value holds the layer order as an ordered list of names and the layer map as, for each layer, the list of folder-prefix globs that assign packages to it, unmarshalled from the document in PROPOSAL.md §8.
 
 **Acceptance Criteria:**
-- [ ] Unmarshalling the example document in PROPOSAL.md §8 produces a `Layers` whose order is `[domain, application, infrastructure]` and whose map holds the three glob lists
-- [ ] A missing `layers` key is a parse error, not an empty value
+- [x] Unmarshalling the example document in PROPOSAL.md §8 produces a `Layers` whose order is `[domain, application, infrastructure]` and whose map holds the three glob lists
+- [x] A missing `layers` key is a parse error, not an empty value
 
 **Affected Files/Modules:**
 - `internal/config/layers.go` — the `Layers` type and its YAML tags
