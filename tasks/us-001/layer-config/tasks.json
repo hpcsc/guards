@@ -61,7 +61,7 @@
     },
     {
       "n": 4,
-      "done": false,
+      "done": true,
       "title": "Load the config from the repository root",
       "language": "Go",
       "testable": true,

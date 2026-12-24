@@ -101,9 +101,9 @@ The repo has no config type yet. `go.yaml.in/yaml/v3` is already an indirect dep
 **Behavior:** A `Load` function reads `.guards.yml` at the repository root, parses it, and validates it, returning the `Layers` value or the parse/validation error.
 
 **Acceptance Criteria:**
-- [ ] `Load` at a directory containing a valid `.guards.yml` returns that layer declaration
-- [ ] A directory with no `.guards.yml` is an error naming the missing file
-- [ ] A malformed `.guards.yml` surfaces the underlying parse error
+- [x] `Load` at a directory containing a valid `.guards.yml` returns that layer declaration
+- [x] A directory with no `.guards.yml` is an error naming the missing file
+- [x] A malformed `.guards.yml` surfaces the underlying parse error
 
 **Affected Files/Modules:**
 - `internal/config/load.go` — the load entry point
