@@ -316,6 +316,66 @@ func TestRunCommand(t *testing.T) {
 			require.Equal(t, "[]\n", stdout.String())
 		})
 
+		t.Run("--rule no-import-up runs only the named guard", func(t *testing.T) {
+			dir := repoWithNewUpImport(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+					&cli.StringFlag{Name: "rule"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--rule", "no-import-up"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up")
+		})
+
+		t.Run("--rule with unknown guard returns an error", func(t *testing.T) {
+			dir := repoWithoutChanges(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+					&cli.StringFlag{Name: "rule"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--rule", "no-such-guard"})
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "no-such-guard")
+		})
+
 		t.Run("a violation newly introduced reports a finding", func(t *testing.T) {
 			dir := repoWithNewUpImport(t)
 

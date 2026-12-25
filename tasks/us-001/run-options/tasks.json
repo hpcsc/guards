@@ -21,7 +21,7 @@
     },
     {
       "n": 2,
-      "done": false,
+      "done": true,
       "title": "Run only the named guard",
       "language": "Go",
       "testable": true,

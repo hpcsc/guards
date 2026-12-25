@@ -30,7 +30,7 @@ func TestNewCommand(t *testing.T) {
 		require.True(t, names["update"], "update subcommand missing")
 	})
 
-	t.Run("the base, exit-code and json flags are declared", func(t *testing.T) {
+	t.Run("the base, exit-code, json and rule flags are declared", func(t *testing.T) {
 		cmd := newCommand()
 		flagNames := make(map[string]bool)
 		for _, f := range cmd.Flags {
@@ -41,6 +41,7 @@ func TestNewCommand(t *testing.T) {
 		require.True(t, flagNames["base"], "--base flag missing")
 		require.True(t, flagNames["exit-code"], "--exit-code flag missing")
 		require.True(t, flagNames["json"], "--json flag missing")
+		require.True(t, flagNames["rule"], "--rule flag missing")
 	})
 
 	t.Run("shell completion is enabled", func(t *testing.T) {

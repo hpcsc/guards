@@ -44,6 +44,10 @@ func resolveRange(cmd *cli.Command) (base string, head string, headIsWorkingTree
 	return before, after, false, nil
 }
 
+var guardsByName = map[string]core.Guard{
+	"no-import-up": guard.NoImportUp,
+}
+
 func runGuards(ctx context.Context, cmd *cli.Command) error {
 	base, head, headIsWorkingTree, err := resolveRange(cmd)
 	if err != nil {
@@ -60,7 +64,20 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	runner := core.NewRunner(golang.New(wd), guard.NoImportUp)
+	var guards []core.Guard
+	if ruleName := cmd.String("rule"); ruleName != "" {
+		g, ok := guardsByName[ruleName]
+		if !ok {
+			return fmt.Errorf("unknown guard %q", ruleName)
+		}
+		guards = []core.Guard{g}
+	} else {
+		for _, g := range guardsByName {
+			guards = append(guards, g)
+		}
+	}
+
+	runner := core.NewRunner(golang.New(wd), guards...)
 	findings, err := runner.Run(base, head, headIsWorkingTree, layers)
 	if err != nil {
 		return err

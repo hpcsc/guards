@@ -47,8 +47,8 @@ The run path lives in `internal/cli/run.go`, printing plain-text findings. `inte
 **Behavior:** With `--rule <name>`, the run executes only the guard of that name and reports its findings.
 
 **Acceptance Criteria:**
-- [ ] `guards --rule no-import-up` runs the no-import-up guard and reports its findings
-- [ ] `guards --rule <unknown>` is refused with a message naming the unknown guard
+- [x] `guards --rule no-import-up` runs the no-import-up guard and reports its findings
+- [x] `guards --rule <unknown>` is refused with a message naming the unknown guard
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the `--rule` flag and the guard selection
