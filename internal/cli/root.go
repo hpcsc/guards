@@ -27,6 +27,11 @@ func newCommand() *cli.Command {
 		Name:                  "guards",
 		Version:               version.Current(),
 		EnableShellCompletion: true,
+		Flags: []cli.Flag{
+			&cli.StringFlag{Name: "base", Usage: "base ref to diff against; head defaults to the working tree"},
+			&cli.BoolFlag{Name: "exit-code", Usage: "exit 1 when at least one finding exists"},
+		},
+		Action: runGuards,
 		Commands: []*cli.Command{
 			newVersionCommand(),
 			newUpdateCommand(),

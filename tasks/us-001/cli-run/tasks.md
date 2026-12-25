@@ -23,9 +23,9 @@
 **Behavior:** The root command gains the action that runs guards when invoked with no subcommand, with the flags `--base`, `--exit-code`, and the `from..to` positional accepted.
 
 **Acceptance Criteria:**
-- [ ] Running `guards` (no subcommand) reaches the new run action rather than printing the command list
-- [ ] `--base <ref>` and a `from..to` positional are both accepted and validated
-- [ ] `version` and `update` continue to work as before
+- [x] Running `guards` (no subcommand) reaches the new run action rather than printing the command list
+- [x] `--base <ref>` and a `from..to` positional are both accepted and validated
+- [x] `version` and `update` continue to work as before
 
 **Affected Files/Modules:**
 - `internal/cli/root.go` — the run action and its flags
@@ -50,9 +50,9 @@
 **Behavior:** From the flags and positionals, the run action resolves a base ref and a head ref: `--base` names the base (head defaults to the working tree), and `from..to` names both.
 
 **Acceptance Criteria:**
-- [ ] `--base <ref>` yields base `<ref>` and head the working tree
-- [ ] `<from>..<to>` yields base `<from>` and head `<to>`
-- [ ] `--base` and `from..to` together is refused as ambiguous
+- [x] `--base <ref>` yields base `<ref>` and head the working tree
+- [x] `<from>..<to>` yields base `<from>` and head `<to>`
+- [x] `--base` and `from..to` together is refused as ambiguous
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the range resolution
@@ -76,8 +76,8 @@
 **Behavior:** The run action loads the config, builds the model at base and head through the Go adapter, diffs them, runs the no-import-up guard, and prints each finding with check, file, line, and layers.
 
 **Acceptance Criteria:**
-- [ ] A branch whose new import points up the layer list prints a finding naming `no-import-up`, the file, the line, and the two layers
-- [ ] A clean branch prints nothing
+- [x] A branch whose new import points up the layer list prints a finding naming `no-import-up`, the file, the line, and the two layers
+- [x] A clean branch prints nothing
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the orchestration from config/model to findings to output
@@ -102,8 +102,8 @@
 **Behavior:** The run action returns a nonzero result when the guard produced at least one finding, and zero otherwise, honouring `--exit-code`.
 
 **Acceptance Criteria:**
-- [ ] With a finding, `guards --exit-code` exits 1
-- [ ] With no finding, `guards --exit-code` exits 0
+- [x] With a finding, `guards --exit-code` exits 1
+- [x] With no finding, `guards --exit-code` exits 0
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the exit translation
@@ -127,8 +127,8 @@
 **Behavior:** A layer violation that exists at both base and head — untouched by the branch — produces no finding, because the diff reports only added facts.
 
 **Acceptance Criteria:**
-- [ ] A repository with a violation at base that the branch does not change, run with that base, reports no finding
-- [ ] The same violation newly introduced by the branch does report a finding
+- [x] A repository with a violation at base that the branch does not change, run with that base, reports no finding
+- [x] The same violation newly introduced by the branch does report a finding
 
 **Affected Files/Modules:**
 - `internal/cli/run_test.go` — the fixture repository exercising pre-existing vs. new violations
@@ -151,8 +151,8 @@
 **Behavior:** The `internal/greeting` scaffold is removed, and the run path leaves no reference to it.
 
 **Acceptance Criteria:**
-- [ ] `internal/greeting` and its test are gone
-- [ ] The build succeeds with no reference to `greeting` anywhere
+- [x] `internal/greeting` and its test are gone
+- [x] The build succeeds with no reference to `greeting` anywhere
 
 **Affected Files/Modules:**
 - `internal/greeting/greeting.go` — removed

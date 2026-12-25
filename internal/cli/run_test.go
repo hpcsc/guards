@@ -1,0 +1,423 @@
+//go:build unit
+
+package cli
+
+import (
+	"context"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/hpcsc/guards/internal/config"
+	"github.com/hpcsc/guards/internal/guard"
+	"github.com/hpcsc/guards/internal/model"
+	"github.com/stretchr/testify/require"
+	"github.com/urfave/cli/v3"
+)
+
+func TestResolveRange(t *testing.T) {
+	makeCmd := func(base string, positional string) *cli.Command {
+		cmd := &cli.Command{
+			Name: "guards",
+			Flags: []cli.Flag{
+				&cli.StringFlag{Name: "base"},
+			},
+			Writer:    io.Discard,
+			ErrWriter: io.Discard,
+			Action:    func(context.Context, *cli.Command) error { return nil },
+		}
+		var argv []string
+		if base != "" {
+			argv = append(argv, "--base", base)
+		}
+		if positional != "" {
+			argv = append(argv, positional)
+		}
+		err := cmd.Run(context.Background(), append([]string{"guards"}, argv...))
+		_ = err
+		return cmd
+	}
+
+	t.Run("base flag", func(t *testing.T) {
+		t.Run("yields base from flag and head as working tree", func(t *testing.T) {
+			cmd := makeCmd("main", "")
+
+			base, head, headIsWorkingTree, err := resolveRange(cmd)
+			require.NoError(t, err)
+			require.Equal(t, "main", base)
+			require.Equal(t, "", head)
+			require.True(t, headIsWorkingTree)
+		})
+	})
+
+	t.Run("from..to", func(t *testing.T) {
+		t.Run("yields base from first ref and head from second", func(t *testing.T) {
+			cmd := makeCmd("", "origin/main..HEAD")
+
+			base, head, headIsWorkingTree, err := resolveRange(cmd)
+			require.NoError(t, err)
+			require.Equal(t, "origin/main", base)
+			require.Equal(t, "HEAD", head)
+			require.False(t, headIsWorkingTree)
+		})
+	})
+
+	t.Run("both", func(t *testing.T) {
+		t.Run("refuses --base and positional together", func(t *testing.T) {
+			cmd := makeCmd("main", "origin/main..HEAD")
+
+			_, _, _, err := resolveRange(cmd)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "mutually exclusive")
+		})
+	})
+
+	t.Run("neither", func(t *testing.T) {
+		t.Run("refuses when no base and no positional", func(t *testing.T) {
+			cmd := makeCmd("", "")
+
+			_, _, _, err := resolveRange(cmd)
+			require.Error(t, err)
+		})
+	})
+
+	t.Run("malformed positional", func(t *testing.T) {
+		t.Run("refuses positional without ..", func(t *testing.T) {
+			cmd := makeCmd("", "HEAD")
+
+			_, _, _, err := resolveRange(cmd)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "..")
+		})
+
+		t.Run("refuses positional with empty before", func(t *testing.T) {
+			cmd := makeCmd("", "..HEAD")
+
+			_, _, _, err := resolveRange(cmd)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "before")
+		})
+
+		t.Run("refuses positional with empty after", func(t *testing.T) {
+			cmd := makeCmd("", "origin/main..")
+
+			_, _, _, err := resolveRange(cmd)
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "after")
+		})
+	})
+}
+
+func TestRunGuards(t *testing.T) {
+	t.Run("range error", func(t *testing.T) {
+		cmd := &cli.Command{
+			Name:      "guards",
+			Writer:    io.Discard,
+			ErrWriter: io.Discard,
+			Flags: []cli.Flag{
+				&cli.StringFlag{Name: "base"},
+				&cli.BoolFlag{Name: "exit-code"},
+			},
+			Action: func(context.Context, *cli.Command) error { return nil },
+		}
+		// Run the command so Root is populated and flags are set up
+		_ = cmd.Run(context.Background(), []string{"guards"})
+		err := runGuards(context.Background(), cmd)
+		require.Error(t, err)
+	})
+
+	t.Run("unit-level guard", func(t *testing.T) {
+		t.Run("computes findings from added depends", func(t *testing.T) {
+			layers := config.Layers{
+				Order: []string{"cli", "foundation"},
+				Map: map[string][]string{
+					"cli":        {"cmd/"},
+					"foundation": {"internal/"},
+				},
+			}
+
+			added := []model.Depends{
+				{From: "testmod/internal/x", To: "testmod/cmd/y", SourceFile: "internal/x/x.go", SourceLine: 5},
+			}
+			head := model.Model{
+				Modules: []model.Module{
+					{ID: "testmod/internal/x", Layer: "foundation"},
+					{ID: "testmod/cmd/y", Layer: "cli"},
+				},
+			}
+
+			findings := guard.NoImportUp(added, head, layers)
+			require.Len(t, findings, 1)
+			require.Equal(t, "no-import-up", findings[0].Check)
+			require.Equal(t, "internal/x/x.go", findings[0].File)
+			require.Equal(t, 5, findings[0].Line)
+			require.Equal(t, "foundation", findings[0].FromLayer)
+			require.Equal(t, "cli", findings[0].ToLayer)
+		})
+	})
+}
+
+func TestRunCommand(t *testing.T) {
+	t.Run("end-to-end", func(t *testing.T) {
+		t.Run("a branch with an up import reports a finding and exits 1 with --exit-code", func(t *testing.T) {
+			dir := repoWithNewUpImport(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--exit-code"})
+			require.Error(t, err)
+			require.Contains(t, err.Error(), "finding")
+			require.Contains(t, stdout.String(), "no-import-up")
+			require.Contains(t, stdout.String(), "internal/util.go")
+		})
+
+		t.Run("a clean branch exits 0 with --exit-code", func(t *testing.T) {
+			dir := repoWithoutChanges(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--exit-code"})
+			require.NoError(t, err)
+			require.Empty(t, stdout.String())
+		})
+
+		t.Run("a pre-existing violation produces no finding", func(t *testing.T) {
+			dir := repoWithPreExistingViolation(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.NoError(t, err)
+			require.Empty(t, stdout.String())
+		})
+
+		t.Run("a violation newly introduced reports a finding", func(t *testing.T) {
+			dir := repoWithNewUpImport(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up")
+		})
+	})
+}
+
+// repoWithNewUpImport creates a git repo where HEAD introduces an up-import from foundation to cli.
+func repoWithNewUpImport(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+
+	initGit(t, dir)
+
+	writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+`)
+	writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+	// cli layer: an importable package under cmd/
+	writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+	// foundation layer
+	writeFile(t, dir, "internal/util.go", "package internal\n")
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "first")
+
+	// Now introduce an import from foundation (internal) to cli (cmd/cli) — up
+	writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+`)
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "second")
+
+	return dir
+}
+
+func repoWithoutChanges(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+
+	initGit(t, dir)
+
+	writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+`)
+	writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+	writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+	writeFile(t, dir, "internal/util.go", "package internal\n")
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "first")
+
+	// Add a clean second commit that imports downward (cli -> foundation)
+	writeFile(t, dir, "cmd/cli/cli.go", `package cli
+
+import "testmod/internal"
+
+func F() {
+	_ = internal.S{}
+}
+`)
+	writeFile(t, dir, "internal/util.go", `package internal
+
+type S struct{}
+`)
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "second")
+
+	return dir
+}
+
+func repoWithPreExistingViolation(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+
+	initGit(t, dir)
+
+	writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+`)
+	writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+	writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+	// The violation exists in the first commit: internal imports cli (up)
+	writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+`)
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "first with pre-existing up import")
+
+	// Second commit changes internal/util.go but keeps the same up-import — no new depends
+	writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+
+func F() string { return "hello" }
+`)
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "second")
+
+	return dir
+}
+
+func initGit(t *testing.T, dir string) {
+	t.Helper()
+	execCmd(t, dir, "git", "init")
+	execCmd(t, dir, "git", "config", "user.email", "test@test")
+	execCmd(t, dir, "git", "config", "user.name", "test")
+	execCmd(t, dir, "git", "config", "commit.gpgSign", "false")
+	execCmd(t, dir, "git", "config", "tag.gpgSign", "false")
+}
+
+func execCmd(t *testing.T, dir, name string, args ...string) {
+	t.Helper()
+	cmd := exec.Command(name, args...)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s %v: %s: %v", name, args, string(out), err)
+	}
+}
+
+func writeFile(t *testing.T, dir, path, content string) {
+	t.Helper()
+	full := filepath.Join(dir, path)
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		t.Fatalf("mkdir %s: %v", filepath.Dir(full), err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		t.Fatalf("write %s: %v", path, err)
+	}
+}

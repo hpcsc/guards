@@ -17,7 +17,7 @@ func TestNoImportUp(t *testing.T) {
 		Map: map[string][]string{
 			"cli":        {"cmd/", "internal/cli/"},
 			"core":       {"internal/adapter/", "internal/guard/"},
-			"foundation": {"internal/config/", "internal/greeting/", "internal/model/"},
+			"foundation": {"internal/config/", "internal/model/"},
 		},
 	}
 

@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { buildTag, runCli, scratchDir } from '../testUtils'
 
 describe('the root command', () => {
-  it('with no command, prints its commands and reads no input', async () => {
+  it('with no command, asks for a range', async () => {
     const result = await runCli(scratchDir())
 
-    expect(result.status).toBe(0)
-    expect(result.stdout).toContain('print the tag guards was built from')
-    expect(result.stdout).toContain('replace guards with the latest release')
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('specify --base <ref> or a range')
   })
 })
 
