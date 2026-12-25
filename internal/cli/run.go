@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -66,8 +67,20 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	out := cmd.Root().Writer
-	for _, f := range findings {
-		fmt.Fprintf(out, "%s: %s:%d: %s imports %s (up)\n", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
+
+	if cmd.Bool("json") {
+		if findings == nil {
+			findings = []guard.Finding{}
+		}
+		data, err := json.Marshal(findings)
+		if err != nil {
+			return fmt.Errorf("marshal findings: %w", err)
+		}
+		fmt.Fprintf(out, "%s\n", data)
+	} else {
+		for _, f := range findings {
+			fmt.Fprintf(out, "%s: %s:%d: %s imports %s (up)\n", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
+		}
 	}
 
 	if cmd.Bool("exit-code") && len(findings) > 0 {

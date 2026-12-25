@@ -4,6 +4,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"os"
 	"os/exec"
@@ -158,6 +159,8 @@ func TestRunGuards(t *testing.T) {
 			require.Equal(t, "cli", findings[0].ToLayer)
 		})
 	})
+
+
 }
 
 func TestRunCommand(t *testing.T) {
@@ -245,6 +248,72 @@ func TestRunCommand(t *testing.T) {
 			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
 			require.NoError(t, err)
 			require.Empty(t, stdout.String())
+		})
+
+		t.Run("--json prints findings as a JSON list", func(t *testing.T) {
+			dir := repoWithNewUpImport(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.Len(t, parsed, 1)
+			require.Equal(t, "no-import-up", parsed[0]["check"])
+			require.Equal(t, "internal/util.go", parsed[0]["file"])
+			require.NotNil(t, parsed[0]["line"])
+			require.NotNil(t, parsed[0]["from_layer"])
+			require.NotNil(t, parsed[0]["to_layer"])
+		})
+
+		t.Run("--json prints empty list when no findings", func(t *testing.T) {
+			dir := repoWithoutChanges(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+			require.Equal(t, "[]\n", stdout.String())
 		})
 
 		t.Run("a violation newly introduced reports a finding", func(t *testing.T) {

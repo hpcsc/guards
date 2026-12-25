@@ -30,6 +30,7 @@ func newCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{Name: "base", Usage: "base ref to diff against; head defaults to the working tree"},
 			&cli.BoolFlag{Name: "exit-code", Usage: "exit 1 when at least one finding exists"},
+			&cli.BoolFlag{Name: "json", Usage: "print findings as JSON"},
 		},
 		Action: runGuards,
 		Commands: []*cli.Command{

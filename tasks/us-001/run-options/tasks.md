@@ -20,9 +20,9 @@ The run path lives in `internal/cli/run.go`, printing plain-text findings. `inte
 **Behavior:** With `--json`, the run prints its findings as a JSON document rather than the plain-text lines.
 
 **Acceptance Criteria:**
-- [ ] `guards --json` with findings prints a JSON document listing each finding's file, line, check name, and layers
-- [ ] `guards --json` with no findings prints an empty list
-- [ ] Plain-text output remains the default when `--json` is absent
+- [x] `guards --json` with findings prints a JSON document listing each finding's file, line, check name, and layers
+- [x] `guards --json` with no findings prints an empty list
+- [x] Plain-text output remains the default when `--json` is absent
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the JSON output branch and the `--json` flag

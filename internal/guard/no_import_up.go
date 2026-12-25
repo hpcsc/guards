@@ -6,11 +6,11 @@ import (
 )
 
 type Finding struct {
-	File      string
-	Line      int
-	Check     string
-	FromLayer string
-	ToLayer   string
+	File      string `json:"file"`
+	Line      int    `json:"line"`
+	Check     string `json:"check"`
+	FromLayer string `json:"from_layer"`
+	ToLayer   string `json:"to_layer"`
 }
 
 func NoImportUp(added []model.Depends, head model.Model, layers config.Layers) []Finding {

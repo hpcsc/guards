@@ -5,7 +5,7 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Print findings as JSON",
       "language": "Go",
       "testable": true,
@@ -13,7 +13,11 @@
       "blast_radius": "high",
       "patterns_to_follow": [],
       "depends_on": [],
-      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go", "internal/guard/noimportup.go"]
+      "affected_files": [
+        "internal/cli/run.go",
+        "internal/cli/run_test.go",
+        "internal/guard/noimportup.go"
+      ]
     },
     {
       "n": 2,
@@ -25,7 +29,10 @@
       "blast_radius": "low",
       "patterns_to_follow": [],
       "depends_on": [],
-      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go"]
+      "affected_files": [
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
     },
     {
       "n": 3,
@@ -37,7 +44,10 @@
       "blast_radius": "low",
       "patterns_to_follow": [],
       "depends_on": [],
-      "affected_files": ["internal/cli/run.go", "internal/cli/run_test.go"]
+      "affected_files": [
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
     }
   ],
   "design_file": "tasks/us-001/run-options/design.yaml"
