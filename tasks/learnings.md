@@ -20,3 +20,10 @@
 - Observed: task 2 — us-001-model-and-guard
 - Learning: strings.HasPrefix(importPath, modulePath) misclassifies sibling modules as internal when the module path is a prefix of another module (e.g. github.com/hpcsc/guards-extra is seen as internal to github.com/hpcsc/guards). Use importPath == modulePath || strings.HasPrefix(importPath, modulePath+"/") to require a path boundary after the module prefix.
 - Apply when: code that checks whether an import path belongs to the current Go module by matching the module path as a prefix
+
+## coupled-test-json-round-trips-through-production-type
+- Type: recurring-finding
+- Recorded: 2026-12-25
+- Observed: task 1 — us-001-run-options
+- Learning: A test that unmarshals JSON output into the same struct that produced it cannot catch wire-format changes. Assert against map[string]any or a locally-declared struct with its own tags.
+- Apply when: adding or testing a JSON output endpoint where the output type has json struct tags
