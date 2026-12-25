@@ -27,6 +27,7 @@ flowchart LR
     K["US-011<br/>Python adapter"]
     L["US-012<br/>Elixir adapter"]
     M["US-013<br/>TypeScript adapter"]
+    N["US-014<br/>package-cohesion"]
 
     A --> B
     A --> C
@@ -41,12 +42,13 @@ flowchart LR
     A --> K
     A --> L
     A --> M
+    A --> N
 
     classDef critical fill:#fde68a,stroke:#b45309,stroke-width:2px,color:#1f2937
     class A,B,F critical
 ```
 
-Everything blocks on the core runner: until one guard runs end-to-end, no other story has anything to wire into. Once it lands, five stories open in parallel.
+Everything blocks on the core runner: until one guard runs end-to-end, no other story has anything to wire into. Once it lands, six stories open in parallel.
 
 The shaded chain — runner, then cycle detection, then the commit gate — is the critical path at three deep. Nothing else exceeds three. The runner is the bottleneck: every story depends on it, so it is the one to start.
 
@@ -277,6 +279,23 @@ The shaded chain — runner, then cycle detection, then the commit gate — is t
 **Context:** The TypeScript adapter resolves imports through the project's own module resolution (respecting path aliases, barrel files, and `package.json` exports). This is the third language adapter, after Go, Python, and Elixir have proven the pattern.
 
 **Depends on:** US-001
+
+### US-014: Detect packages whose functions operate only on another package's types
+
+**Goals:** G1, G6
+
+**Description:** As a developer, I want `guards` to flag a package that declares no types of its own and whose functions operate exclusively on types from another package, so that a package whose operations belong somewhere else is caught before it becomes a fixture.
+
+**Acceptance Criteria:**
+- [ ] The `package-cohesion` guard inspects each module with an added or removed fact
+- [ ] The guard checks the module's `declares` and `refers` facts: when a module declares no types and every function it declares operates only on types from a single other module, the guard reports a finding naming both modules
+- [ ] A module that declares its own types produces no finding
+- [ ] A module whose functions use types from multiple other modules produces no finding (it's glue, not misplaced operations)
+- [ ] The finding cites the check name (`package-cohesion`), the file, and the two modules involved
+
+**Context:** A package like `internal/core` whose sole function is `AddedDepends(base, head Model) []Depends` — parameters and return type all from `model` — is a package that may not be a package. The guard reports the observation; the team decides whether to act. The same contract as every other guard: deterministic observation, not judgment.
+
+**Depends on:** US-007, US-008
 
 ## Non-Goals
 

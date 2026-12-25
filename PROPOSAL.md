@@ -141,8 +141,9 @@ The generic kinds that ship in the tool. Each is parameterized by the repository
 | `require-pattern` | ast-grep | a required pattern is present, e.g. `//go:build unit` | a pattern + scope |
 | `file-named-for-type` | adapter | a file's name names one of its declarations | nothing (per language) |
 | `sibling-declarations` | adapter | declarations in one file refer to each other | nothing (per language) |
+| `package-cohesion` | adapter | a package that declares no types of its own and whose functions operate only on another package's types may belong there | nothing (per language) |
 
-`no-import-up` and `no-cycles` are the two that replace the per-project layer script. `covered-symbol` is the one that answers "does this thing have a test", and it needs the `covered` fact, produced by running the tests — the mapping that [mutants](https://github.com/hpcsc/mutants) already builds. `sibling-declarations` catches a file that is secretly two files, which a person's eye skips but a declaration graph catches.
+`no-import-up` and `no-cycles` are the two that replace the per-project layer script. `covered-symbol` is the one that answers "does this thing have a test", and it needs the `covered` fact, produced by running the tests — the mapping that [mutants](https://github.com/hpcsc/mutants) already builds. `sibling-declarations` catches a file that is secretly two files, which a person's eye skips but a declaration graph catches. `package-cohesion` catches a package whose functions operate exclusively on types from another package — a package that may not be a package.
 
 A check that no kind expresses is a script in `.guards/scripts/`, run with the changed-file list as arguments, and its stdout or exit code is the finding. This is the escape hatch that keeps a team's one-off check inside the tool.
 
@@ -213,6 +214,7 @@ The convertibility boundary is one question: **does this decide without judgment
 | layer direction / no cycles for Go | go/architecture-principles.md §2 | `no-import-up` + `no-cycles` — **the gap** |
 | a file whose declarations don't refer to each other is two files | go §7 | `sibling-declarations` |
 | a free function only one type uses is a method of that type | go §8 | an adapter kind (call graph) |
+| a package whose functions operate only on another package's types may belong there | go §8 | `package-cohesion` |
 | an aggregate takes commands, not questions (no exported `Has`/`Is`/`View`) | go §9 | a name pattern on aggregate types |
 
 **Convert now — tests (the one with real cost):**
@@ -265,7 +267,7 @@ The boundary is the tool's contract. A rule that migrates in the wrong direction
 | Phase | Scope |
 | --- | --- |
 | 1 | The core runner, the Go adapter (the `module` and `depends` facts), the kinds `no-import-up` and `no-cycles`, the ast-grep kinds `forbid-name` and `require-pattern`, the `.guards.yml` config, `guards init` and `guards list`, and a pre-commit or CI gate. |
-| 2 | The `covered-symbol` kind (and the `covered` fact, from running the tests), the `sibling-declarations` and `file-named-for-type` adapter kinds, and the script escape hatch. |
+| 2 | The `covered-symbol` kind (and the `covered` fact, from running the tests), the `sibling-declarations`, `file-named-for-type`, and `package-cohesion` adapter kinds, and the script escape hatch. |
 | 3 | The Python and Elixir adapters, then the TypeScript adapter. |
 
 Each phase lands a working tool against a real repository, starting with the Go layer check, so the runner is proven before the adapters multiply.
