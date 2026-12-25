@@ -20,6 +20,10 @@ func resolveRange(cmd *cli.Command) (base string, head string, headIsWorkingTree
 	hasBase := baseFlag != ""
 	hasPositional := positional != ""
 
+	if cmd.Bool("all") {
+		return "", "", true, nil
+	}
+
 	if hasBase && hasPositional {
 		return "", "", false, fmt.Errorf("--base and a positional range are mutually exclusive")
 	}
@@ -78,7 +82,7 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	runner := core.NewRunner(golang.New(wd), guards...)
-	findings, err := runner.Run(base, head, headIsWorkingTree, layers)
+	findings, err := runner.Run(base, head, headIsWorkingTree, cmd.Bool("all"), layers)
 	if err != nil {
 		return err
 	}

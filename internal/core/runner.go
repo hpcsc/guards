@@ -24,13 +24,9 @@ func NewRunner(adapter Adapter, guards ...Guard) *Runner {
 	return &Runner{adapter: adapter, guards: guards}
 }
 
-func (r *Runner) Run(base string, head string, headIsWorkingTree bool, layers config.Layers) ([]guard.Finding, error) {
-	baseModel, err := r.adapter.ModelAt(base, layers)
-	if err != nil {
-		return nil, fmt.Errorf("build model at %s: %w", base, err)
-	}
-
+func (r *Runner) Run(base string, head string, headIsWorkingTree bool, all bool, layers config.Layers) ([]guard.Finding, error) {
 	var headModel model.Model
+	var err error
 	if headIsWorkingTree {
 		headModel, err = r.adapter.Model(layers)
 	} else {
@@ -43,11 +39,20 @@ func (r *Runner) Run(base string, head string, headIsWorkingTree bool, layers co
 		return nil, fmt.Errorf("build model at %s: %w", head, err)
 	}
 
-	added := headModel.AddedDepends(baseModel)
-
-	var all []guard.Finding
-	for _, g := range r.guards {
-		all = append(all, g(added, headModel, layers)...)
+	var added []model.Depends
+	if all {
+		added = headModel.Depends
+	} else {
+		baseModel, err := r.adapter.ModelAt(base, layers)
+		if err != nil {
+			return nil, fmt.Errorf("build model at %s: %w", base, err)
+		}
+		added = headModel.AddedDepends(baseModel)
 	}
-	return all, nil
+
+	var findings []guard.Finding
+	for _, g := range r.guards {
+		findings = append(findings, g(added, headModel, layers)...)
+	}
+	return findings, nil
 }

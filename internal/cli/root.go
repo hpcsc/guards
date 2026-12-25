@@ -32,6 +32,7 @@ func newCommand() *cli.Command {
 			&cli.BoolFlag{Name: "exit-code", Usage: "exit 1 when at least one finding exists"},
 			&cli.BoolFlag{Name: "json", Usage: "print findings as JSON"},
 			&cli.StringFlag{Name: "rule", Usage: "run only the named guard"},
+			&cli.BoolFlag{Name: "all", Usage: "run over the whole tree instead of the changed surface"},
 		},
 		Action: runGuards,
 		Commands: []*cli.Command{

@@ -376,6 +376,100 @@ func TestRunCommand(t *testing.T) {
 			require.Contains(t, err.Error(), "no-such-guard")
 		})
 
+		t.Run("--all reports a pre-existing violation", func(t *testing.T) {
+			dir := repoWithPreExistingViolation(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+					&cli.StringFlag{Name: "rule"},
+					&cli.BoolFlag{Name: "all"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up")
+			require.Contains(t, stdout.String(), "internal/util.go")
+		})
+
+		t.Run("--all on a tree with no violations reports none", func(t *testing.T) {
+			dir := repoWithoutChanges(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+					&cli.StringFlag{Name: "rule"},
+					&cli.BoolFlag{Name: "all"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all"})
+			require.NoError(t, err)
+			require.Empty(t, stdout.String())
+		})
+
+		t.Run("without --all a pre-existing violation is unreported", func(t *testing.T) {
+			dir := repoWithPreExistingViolation(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "exit-code"},
+					&cli.BoolFlag{Name: "json"},
+					&cli.StringFlag{Name: "rule"},
+					&cli.BoolFlag{Name: "all"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			err = os.Chdir(dir)
+			require.NoError(t, err)
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.NoError(t, err)
+			require.Empty(t, stdout.String())
+		})
+
 		t.Run("a violation newly introduced reports a finding", func(t *testing.T) {
 			dir := repoWithNewUpImport(t)
 

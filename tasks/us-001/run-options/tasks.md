@@ -72,9 +72,9 @@ The run path lives in `internal/cli/run.go`, printing plain-text findings. `inte
 **Behavior:** With `--all`, the run checks the whole tree's facts against the layer rule directly, without the added-facts diff, so an existing violation anywhere is reported.
 
 **Acceptance Criteria:**
-- [ ] `guards --all` reports a layer violation present anywhere in the head tree, changed or not
-- [ ] `guards --all` on a tree with no violations reports none
-- [ ] Without `--all`, an untouched pre-existing violation is still unreported (the changed-surface default is unchanged)
+- [x] `guards --all` reports a layer violation present anywhere in the head tree, changed or not
+- [x] `guards --all` on a tree with no violations reports none
+- [x] Without `--all`, an untouched pre-existing violation is still unreported (the changed-surface default is unchanged)
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — the `--all` flag and the whole-tree path

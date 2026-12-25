@@ -67,7 +67,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, neverFinding)
-			findings, err := runner.Run("base", "head", false, layers)
+			findings, err := runner.Run("base", "head", false, false, layers)
 			require.NoError(t, err)
 			require.Empty(t, findings)
 		})
@@ -85,7 +85,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, alwaysFinding)
-			findings, err := runner.Run("base", "", true, layers)
+			findings, err := runner.Run("base", "", true, false, layers)
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 			require.Equal(t, "always", findings[0].Check)
@@ -104,7 +104,27 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, alwaysFinding)
-			findings, err := runner.Run("base", "head", false, layers)
+			findings, err := runner.Run("base", "head", false, false, layers)
+			require.NoError(t, err)
+			require.Len(t, findings, 1)
+		})
+
+		t.Run("all mode feeds every head depend to the guard", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+				},
+				headModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+					Modules: []model.Module{
+						{ID: "testmod/internal/a", Layer: "foundation"},
+						{ID: "testmod/cmd/b", Layer: "cli"},
+					},
+				},
+			}
+
+			runner := core.NewRunner(adapter, alwaysFinding)
+			findings, err := runner.Run("base", "head", false, true, layers)
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 		})
@@ -125,7 +145,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, alwaysFinding)
-			findings, err := runner.Run("base", "head", false, layers)
+			findings, err := runner.Run("base", "head", false, false, layers)
 			require.NoError(t, err)
 			require.Empty(t, findings)
 		})
@@ -143,7 +163,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, alwaysFinding, alwaysFinding)
-			findings, err := runner.Run("base", "head", false, layers)
+			findings, err := runner.Run("base", "head", false, false, layers)
 			require.NoError(t, err)
 			require.Len(t, findings, 2)
 		})
@@ -154,7 +174,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, neverFinding)
-			_, err := runner.Run("base", "head", false, layers)
+			_, err := runner.Run("base", "head", false, false, layers)
 			require.ErrorIs(t, err, errStub)
 			require.Contains(t, err.Error(), "base")
 		})
@@ -165,7 +185,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, neverFinding)
-			_, err := runner.Run("base", "", true, layers)
+			_, err := runner.Run("base", "", true, false, layers)
 			require.ErrorIs(t, err, errStub)
 			require.Contains(t, err.Error(), "working tree")
 		})
@@ -176,7 +196,7 @@ func TestRunner(t *testing.T) {
 			}
 
 			runner := core.NewRunner(adapter, neverFinding)
-			_, err := runner.Run("base", "head", false, layers)
+			_, err := runner.Run("base", "head", false, false, layers)
 			require.ErrorIs(t, err, errStub)
 			require.Contains(t, err.Error(), "head")
 		})
