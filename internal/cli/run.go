@@ -8,8 +8,8 @@ import (
 
 	"github.com/hpcsc/guards/internal/adapter/golang"
 	"github.com/hpcsc/guards/internal/config"
+	"github.com/hpcsc/guards/internal/core"
 	"github.com/hpcsc/guards/internal/guard"
-	"github.com/hpcsc/guards/internal/model"
 	"github.com/urfave/cli/v3"
 )
 
@@ -59,28 +59,11 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	adapter := golang.New(wd)
-
-	baseModel, err := adapter.ModelAt(base, layers)
+	runner := core.NewRunner(golang.New(wd), guard.NoImportUp)
+	findings, err := runner.Run(base, head, headIsWorkingTree, layers)
 	if err != nil {
-		return fmt.Errorf("build model at %s: %w", base, err)
+		return err
 	}
-
-	var headModel model.Model
-	if headIsWorkingTree {
-		headModel, err = adapter.Model(layers)
-	} else {
-		headModel, err = adapter.ModelAt(head, layers)
-	}
-	if err != nil {
-		if headIsWorkingTree {
-			return fmt.Errorf("build model at working tree: %w", err)
-		}
-		return fmt.Errorf("build model at %s: %w", head, err)
-	}
-
-	added := headModel.AddedDepends(baseModel)
-	findings := guard.NoImportUp(added, headModel, layers)
 
 	out := cmd.Root().Writer
 	for _, f := range findings {

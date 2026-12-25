@@ -1,0 +1,184 @@
+//go:build unit
+
+package core_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/hpcsc/guards/internal/config"
+	"github.com/hpcsc/guards/internal/core"
+	"github.com/hpcsc/guards/internal/guard"
+	"github.com/hpcsc/guards/internal/model"
+	"github.com/stretchr/testify/require"
+)
+
+var errStub = errors.New("stub error")
+
+type stubAdapter struct {
+	baseModel model.Model
+	headModel model.Model
+	baseErr   error
+	headErr   error
+	headAtErr error
+}
+
+func (s *stubAdapter) Model(_ config.Layers) (model.Model, error) {
+	return s.headModel, s.headErr
+}
+
+func (s *stubAdapter) ModelAt(ref string, _ config.Layers) (model.Model, error) {
+	if ref == "base" {
+		return s.baseModel, s.baseErr
+	}
+	return s.headModel, s.headAtErr
+}
+
+var layers = config.Layers{
+	Order: []string{"cli", "foundation"},
+	Map:   map[string][]string{"cli": {"cmd/"}, "foundation": {"internal/"}},
+}
+
+func alwaysFinding(added []model.Depends, _ model.Model, _ config.Layers) []guard.Finding {
+	if len(added) == 0 {
+		return nil
+	}
+	return []guard.Finding{{Check: "always", File: "x.go", Line: 1}}
+}
+
+func neverFinding(_ []model.Depends, _ model.Model, _ config.Layers) []guard.Finding {
+	return nil
+}
+
+func TestRunner(t *testing.T) {
+	t.Run("run", func(t *testing.T) {
+		t.Run("builds models at base and head, diffs them, and runs every guard", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+				},
+				headModel: model.Model{
+					Modules: []model.Module{
+						{ID: "testmod/internal/a", Layer: "foundation"},
+						{ID: "testmod/cmd/b", Layer: "cli"},
+					},
+					// same depends as base — nothing added, so guard sees nothing
+				},
+			}
+
+			runner := core.NewRunner(adapter, neverFinding)
+			findings, err := runner.Run("base", "head", false, layers)
+			require.NoError(t, err)
+			require.Empty(t, findings)
+		})
+
+		t.Run("when head is the working tree, uses Model", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseModel: model.Model{},
+				headModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+					Modules: []model.Module{
+						{ID: "testmod/foundation/x", Layer: "foundation"},
+						{ID: "testmod/cli/y", Layer: "cli"},
+					},
+				},
+			}
+
+			runner := core.NewRunner(adapter, alwaysFinding)
+			findings, err := runner.Run("base", "", true, layers)
+			require.NoError(t, err)
+			require.Len(t, findings, 1)
+			require.Equal(t, "always", findings[0].Check)
+		})
+
+		t.Run("a new depend not in base reaches the guard", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseModel: model.Model{},
+				headModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+					Modules: []model.Module{
+						{ID: "testmod/foundation/x", Layer: "foundation"},
+						{ID: "testmod/cli/y", Layer: "cli"},
+					},
+				},
+			}
+
+			runner := core.NewRunner(adapter, alwaysFinding)
+			findings, err := runner.Run("base", "head", false, layers)
+			require.NoError(t, err)
+			require.Len(t, findings, 1)
+		})
+
+		t.Run("a depend present at both base and head is not added", func(t *testing.T) {
+			shared := model.Depends{From: "testmod/foundation/x", To: "testmod/cli/y"}
+			adapter := &stubAdapter{
+				baseModel: model.Model{
+					Depends: []model.Depends{shared},
+				},
+				headModel: model.Model{
+					Depends: []model.Depends{shared},
+					Modules: []model.Module{
+						{ID: "testmod/foundation/x", Layer: "foundation"},
+						{ID: "testmod/cli/y", Layer: "cli"},
+					},
+				},
+			}
+
+			runner := core.NewRunner(adapter, alwaysFinding)
+			findings, err := runner.Run("base", "head", false, layers)
+			require.NoError(t, err)
+			require.Empty(t, findings)
+		})
+
+		t.Run("collects findings from multiple guards", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseModel: model.Model{},
+				headModel: model.Model{
+					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+					Modules: []model.Module{
+						{ID: "testmod/foundation/x", Layer: "foundation"},
+						{ID: "testmod/cli/y", Layer: "cli"},
+					},
+				},
+			}
+
+			runner := core.NewRunner(adapter, alwaysFinding, alwaysFinding)
+			findings, err := runner.Run("base", "head", false, layers)
+			require.NoError(t, err)
+			require.Len(t, findings, 2)
+		})
+
+		t.Run("base model failure surfaces the error with the ref", func(t *testing.T) {
+			adapter := &stubAdapter{
+				baseErr: errStub,
+			}
+
+			runner := core.NewRunner(adapter, neverFinding)
+			_, err := runner.Run("base", "head", false, layers)
+			require.ErrorIs(t, err, errStub)
+			require.Contains(t, err.Error(), "base")
+		})
+
+		t.Run("head model failure at working tree surfaces the error", func(t *testing.T) {
+			adapter := &stubAdapter{
+				headErr: errStub,
+			}
+
+			runner := core.NewRunner(adapter, neverFinding)
+			_, err := runner.Run("base", "", true, layers)
+			require.ErrorIs(t, err, errStub)
+			require.Contains(t, err.Error(), "working tree")
+		})
+
+		t.Run("head model failure at a ref surfaces the error with the ref", func(t *testing.T) {
+			adapter := &stubAdapter{
+				headAtErr: errStub,
+			}
+
+			runner := core.NewRunner(adapter, neverFinding)
+			_, err := runner.Run("base", "head", false, layers)
+			require.ErrorIs(t, err, errStub)
+			require.Contains(t, err.Error(), "head")
+		})
+	})
+}
