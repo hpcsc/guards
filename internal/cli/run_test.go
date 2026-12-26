@@ -470,6 +470,89 @@ func TestRunCommand(t *testing.T) {
 			require.Empty(t, stdout.String())
 		})
 
+		t.Run("an invalid convention in config is reported", func(t *testing.T) {
+			dir := t.TempDir()
+			initGit(t, dir)
+			writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+conventions:
+  - kind: mystery
+    name: x
+    pattern: p
+    guideline: g
+`)
+			writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+			writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+			writeFile(t, dir, "internal/util.go", "package internal\n")
+			execCmd(t, dir, "git", "add", ".")
+			execCmd(t, dir, "git", "commit", "-m", "first")
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{&cli.StringFlag{Name: "base"}, &cli.BoolFlag{Name: "all"}},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all"})
+			require.Error(t, err)
+			require.ErrorContains(t, err, "unknown kind")
+		})
+
+		t.Run("a config with conventions still runs layer checks", func(t *testing.T) {
+			dir := t.TempDir()
+			initGit(t, dir)
+			writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+conventions:
+  - kind: forbid-name
+    name: no-should
+    pattern: "^(should|may|might)"
+    guideline: naming.md §4
+`)
+			writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+			writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+			writeFile(t, dir, "internal/util.go", "package internal\n")
+			execCmd(t, dir, "git", "add", ".")
+			execCmd(t, dir, "git", "commit", "-m", "first")
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "all"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all"})
+			require.NoError(t, err)
+		})
+
 		t.Run("a violation newly introduced reports a finding", func(t *testing.T) {
 			dir := repoWithNewUpImport(t)
 

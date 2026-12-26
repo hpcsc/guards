@@ -27,14 +27,14 @@ scripts:
   - .guards/scripts/check-own-conventions
 `)
 
-			layers, err := config.Parse(doc)
+			cfg, err := config.Parse(doc)
 			require.NoError(t, err)
-			require.Equal(t, []string{"domain", "application", "infrastructure"}, layers.Order)
+			require.Equal(t, []string{"domain", "application", "infrastructure"}, cfg.Layers.Order)
 			require.Equal(t, map[string][]string{
 				"domain":         {"internal/domain/", "internal/model/"},
 				"application":    {"internal/app/", "internal/http/"},
 				"infrastructure": {"internal/postgres/", "internal/kafka/"},
-			}, layers.Map)
+			}, cfg.Layers.Map)
 		})
 
 		t.Run("a missing layers key is a parse error", func(t *testing.T) {
@@ -46,11 +46,58 @@ scripts:
 			_, err := config.Parse([]byte("layers: [unclosed\n"))
 			require.ErrorContains(t, err, "yaml:")
 		})
+		t.Run("a config with a forbid-name convention yields the convention", func(t *testing.T) {
+			doc := []byte(`layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+conventions:
+  - kind: forbid-name
+    name: no-should
+    pattern: "^(should|may|might)"
+    guideline: naming.md §4
+`)
+
+			cfg, err := config.Parse(doc)
+			require.NoError(t, err)
+			require.Len(t, cfg.Conventions, 1)
+			require.Equal(t, config.Convention{
+				Kind:      "forbid-name",
+				Name:      "no-should",
+				Pattern:   "^(should|may|might)",
+				Guideline: "naming.md §4",
+			}, cfg.Conventions[0])
+		})
+
+		t.Run("a config with a require-pattern convention yields the convention", func(t *testing.T) {
+			doc := []byte(`layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+conventions:
+  - kind: require-pattern
+    name: unit-build-tag
+    pattern: "//go:build unit"
+    scope: "*_test.go"
+    guideline: go/testing-patterns.md
+`)
+
+			cfg, err := config.Parse(doc)
+			require.NoError(t, err)
+			require.Len(t, cfg.Conventions, 1)
+			require.Equal(t, config.Convention{
+				Kind:      "require-pattern",
+				Name:      "unit-build-tag",
+				Pattern:   "//go:build unit",
+				Scope:     "*_test.go",
+				Guideline: "go/testing-patterns.md",
+			}, cfg.Conventions[0])
+		})
 	})
 
 	t.Run("validate", func(t *testing.T) {
 		t.Run("a valid layer declaration passes", func(t *testing.T) {
-			layers, err := config.Parse([]byte(`layers:
+			cfg, err := config.Parse([]byte(`layers:
   order: [domain, application, infrastructure]
   map:
     domain:         ["internal/domain/", "internal/model/"]
@@ -58,7 +105,7 @@ scripts:
     infrastructure: ["internal/postgres/", "internal/kafka/"]
 `))
 			require.NoError(t, err)
-			require.NoError(t, layers.Validate())
+			require.NoError(t, cfg.Validate())
 		})
 
 		t.Run("a wildcard folder prefix passes", func(t *testing.T) {
@@ -114,6 +161,72 @@ scripts:
 			}
 			err := layers.Validate()
 			require.ErrorContains(t, err, "internal/model")
+		})
+
+		t.Run("a forbid-name convention missing a pattern is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Kind: "forbid-name", Name: "no-should", Guideline: "naming.md §4"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "pattern")
+		})
+
+		t.Run("a require-pattern convention missing scope is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Kind: "require-pattern", Name: "unit-build-tag", Pattern: "//go:build unit", Guideline: "go/testing-patterns.md"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "scope")
+		})
+
+		t.Run("a convention with an unknown kind is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Kind: "mystery", Name: "x", Pattern: "p", Guideline: "g"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "unknown kind")
+		})
+
+		t.Run("a convention missing a name is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Kind: "forbid-name", Pattern: "p", Guideline: "g"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "missing name")
+		})
+
+		t.Run("a convention missing a guideline is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Kind: "forbid-name", Name: "x", Pattern: "p"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "missing guideline")
+		})
+
+		t.Run("a convention missing a kind is refused", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{{Name: "x", Pattern: "p", Guideline: "g"}},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "missing kind")
+		})
+
+		t.Run("an invalid convention reports its index", func(t *testing.T) {
+			cfg := config.Config{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Conventions: []config.Convention{
+					{Kind: "forbid-name", Name: "ok", Pattern: "p", Guideline: "g"},
+					{Kind: "forbid-name", Name: "bad", Guideline: "g"},
+				},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "convention 1")
 		})
 
 		t.Run("a prefix that is not a folder prefix is refused", func(t *testing.T) {

@@ -22,10 +22,10 @@
 **Behavior:** A repository can declare `forbid-name` and `require-pattern` checks in `.guards.yml`, each with the data the check needs and the guideline it came from.
 
 **Acceptance Criteria:**
-- [ ] A config with a `forbid-name` check yields the check name, pattern, and guideline
-- [ ] A config with a `require-pattern` check yields the check name, pattern, scope, and guideline
-- [ ] A check missing required data is refused
-- [ ] An unknown check kind is refused
+- [x] A config with a `forbid-name` check yields the check name, pattern, and guideline
+- [x] A config with a `require-pattern` check yields the check name, pattern, scope, and guideline
+- [x] A check missing required data is refused
+- [x] An unknown check kind is refused
 
 **Affected Files/Modules:**
 - `internal/config/layers.go` — extend parsed config to carry convention checks

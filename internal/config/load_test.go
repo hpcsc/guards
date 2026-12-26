@@ -34,14 +34,14 @@ func TestLoad(t *testing.T) {
 	}
 
 	t.Run("the repository's own .guards.yml parses and matches its declared layers", func(t *testing.T) {
-		layers, err := config.Load(repoRoot(t))
+		cfg, err := config.Load(repoRoot(t))
 		require.NoError(t, err)
-		require.Equal(t, []string{"cli", "core", "foundation"}, layers.Order)
+		require.Equal(t, []string{"cli", "core", "foundation"}, cfg.Layers.Order)
 		require.Equal(t, map[string][]string{
 			"cli":        {"cmd/", "internal/cli/"},
 			"core":       {"internal/adapter/", "internal/core/", "internal/guard/"},
 			"foundation": {"internal/config/", "internal/model/"},
-		}, layers.Map)
+		}, cfg.Layers.Map)
 	})
 
 	t.Run("a directory with a valid config returns its layers", func(t *testing.T) {
@@ -53,13 +53,32 @@ func TestLoad(t *testing.T) {
     application: ["internal/app/"]
 `)
 
-		layers, err := config.Load(dir)
+		cfg, err := config.Load(dir)
 		require.NoError(t, err)
-		require.Equal(t, []string{"domain", "application"}, layers.Order)
+		require.Equal(t, []string{"domain", "application"}, cfg.Layers.Order)
 		require.Equal(t, map[string][]string{
 			"domain":      {"internal/domain/"},
 			"application": {"internal/app/"},
-		}, layers.Map)
+		}, cfg.Layers.Map)
+	})
+
+	t.Run("a config that declares conventions loads them", func(t *testing.T) {
+		dir := t.TempDir()
+		writeConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+conventions:
+  - kind: forbid-name
+    name: no-should
+    pattern: "^(should|may|might)"
+    guideline: naming.md §4
+`)
+
+		cfg, err := config.Load(dir)
+		require.NoError(t, err)
+		require.Len(t, cfg.Conventions, 1)
+		require.Equal(t, "no-should", cfg.Conventions[0].Name)
 	})
 
 	t.Run("a directory with no config is an error naming the missing file", func(t *testing.T) {

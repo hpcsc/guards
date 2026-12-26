@@ -6,7 +6,7 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Declare convention checks in the config",
       "language": "Go",
       "testable": true,

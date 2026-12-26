@@ -63,7 +63,7 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("get working directory: %w", err)
 	}
 
-	layers, err := config.Load(wd)
+	cfg, err := config.Load(wd)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	runner := core.NewRunner(golang.New(wd), guards...)
-	findings, err := runner.Run(base, head, headIsWorkingTree, cmd.Bool("all"), layers)
+	findings, err := runner.Run(base, head, headIsWorkingTree, cmd.Bool("all"), cfg.Layers)
 	if err != nil {
 		return err
 	}

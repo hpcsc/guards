@@ -14,18 +14,69 @@ type Layers struct {
 	Map   map[string][]string `yaml:"map"`
 }
 
-func Parse(data []byte) (Layers, error) {
+type Convention struct {
+	Kind      string `yaml:"kind"`
+	Name      string `yaml:"name"`
+	Pattern   string `yaml:"pattern"`
+	Scope     string `yaml:"scope"`
+	Guideline string `yaml:"guideline"`
+}
+
+type Config struct {
+	Layers      Layers
+	Conventions []Convention
+}
+
+func Parse(data []byte) (Config, error) {
 	var doc struct {
-		Layers *Layers `yaml:"layers"`
+		Layers      *Layers      `yaml:"layers"`
+		Conventions []Convention `yaml:"conventions"`
 	}
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return Layers{}, err
+		return Config{}, err
 	}
 	if doc.Layers == nil {
-		return Layers{}, errors.New("missing layers key in config")
+		return Config{}, errors.New("missing layers key in config")
 	}
 
-	return *doc.Layers, nil
+	return Config{Layers: *doc.Layers, Conventions: doc.Conventions}, nil
+}
+
+func (c Config) Validate() error {
+	if err := c.Layers.Validate(); err != nil {
+		return err
+	}
+	for i, convention := range c.Conventions {
+		if err := convention.Validate(); err != nil {
+			return fmt.Errorf("convention %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+func (c Convention) Validate() error {
+	if c.Name == "" {
+		return errors.New("missing name")
+	}
+	if c.Pattern == "" {
+		return fmt.Errorf("%q: missing pattern", c.Name)
+	}
+	if c.Guideline == "" {
+		return fmt.Errorf("%q: missing guideline", c.Name)
+	}
+	switch c.Kind {
+	case "forbid-name":
+		return nil
+	case "require-pattern":
+		if c.Scope == "" {
+			return fmt.Errorf("%q: missing scope", c.Name)
+		}
+		return nil
+	case "":
+		return fmt.Errorf("%q: missing kind", c.Name)
+	default:
+		return fmt.Errorf("%q: unknown kind %q", c.Name, c.Kind)
+	}
 }
 
 func (l Layers) Validate() error {
