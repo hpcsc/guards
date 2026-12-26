@@ -83,6 +83,22 @@ func TestForbidName(t *testing.T) {
 			require.Equal(t, "mayBe", findings[0].Match)
 		})
 
+		t.Run("matches only identifiers rather than enclosing nodes", func(t *testing.T) {
+			dir := t.TempDir()
+			file := filepath.Join(dir, "a.go")
+			require.NoError(t, os.WriteFile(file, []byte("package p\nfunc shouldDo() {}\n"), 0o644))
+
+			check := guard.ForbidName{Name: "no-should", Pattern: "should"}
+			findings, err := check.Check([]string{file})
+			require.NoError(t, err)
+			require.Equal(t, []guard.Finding{{
+				File:  file,
+				Line:  2,
+				Check: "no-should",
+				Match: "shouldDo",
+			}}, findings)
+		})
+
 		t.Run("catches names beginning with should may or might", func(t *testing.T) {
 			dir := t.TempDir()
 			file := filepath.Join(dir, "a.go")

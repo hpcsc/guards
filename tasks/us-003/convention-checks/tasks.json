@@ -48,7 +48,7 @@
     },
     {
       "n": 3,
-      "done": false,
+      "done": true,
       "title": "Report files in scope that miss a required pattern",
       "language": "Go",
       "testable": true,

@@ -81,10 +81,10 @@
 **Behavior:** Running a `require-pattern` convention check reports a finding for a changed file in scope when the required pattern is absent.
 
 **Acceptance Criteria:**
-- [ ] A changed file in scope that lacks the required pattern produces a finding with the file, check name, and the missing pattern
-- [ ] A changed file in scope that contains the required pattern produces no finding
-- [ ] A changed file outside the scope glob produces no finding
-- [ ] A `require-pattern` check for `//go:build unit` with scope `*_test.go` catches a test file missing the build tag
+- [x] A changed file in scope that lacks the required pattern produces a finding with the file, check name, and the missing pattern
+- [x] A changed file in scope that contains the required pattern produces no finding
+- [x] A changed file outside the scope glob produces no finding
+- [x] A `require-pattern` check for `//go:build unit` with scope `*_test.go` catches a test file missing the build tag
 
 **Affected Files/Modules:**
 - `internal/guard/require_pattern.go` — the `require-pattern` convention check

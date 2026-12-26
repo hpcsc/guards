@@ -12,6 +12,7 @@ type Finding struct {
 	FromLayer string `json:"from_layer,omitempty"`
 	ToLayer   string `json:"to_layer,omitempty"`
 	Match     string `json:"match,omitempty"`
+	Pattern   string `json:"pattern,omitempty"`
 	Guideline string `json:"guideline,omitempty"`
 }
 
