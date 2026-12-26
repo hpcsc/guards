@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 )
@@ -11,26 +12,27 @@ type ForbidName struct {
 	Guideline string
 }
 
-func (f ForbidName) Check(files []string) ([]Finding, error) {
+func (f ForbidName) Check(ctx context.Context, source Source) ([]Finding, error) {
 	pattern, err := regexp.Compile(f.Pattern)
 	if err != nil {
 		return nil, fmt.Errorf("compile pattern %q: %w", f.Pattern, err)
 	}
 
 	var findings []Finding
-	for _, file := range files {
-		matches, err := astGrep("$X", "identifier", file)
-		if err != nil {
-			return nil, err
+	err = astGrep(ctx, source, "$X", "identifier", func(match astGrepMatch) {
+		if !pattern.MatchString(match.Match) {
+			return
 		}
-		for _, match := range matches {
-			if !pattern.MatchString(match.Match) {
-				continue
-			}
-			match.Check = f.Name
-			match.Guideline = f.Guideline
-			findings = append(findings, match)
-		}
+		findings = append(findings, Finding{
+			File:      match.File,
+			Line:      match.Range.Start.Line + 1,
+			Check:     f.Name,
+			Match:     match.Match,
+			Guideline: f.Guideline,
+		})
+	})
+	if err != nil {
+		return nil, err
 	}
 	return findings, nil
 }

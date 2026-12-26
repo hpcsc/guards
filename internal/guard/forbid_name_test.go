@@ -3,6 +3,7 @@
 package guard_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -23,7 +24,7 @@ func TestForbidName(t *testing.T) {
 				Pattern: "^(should|may|might)",
 			}
 
-			findings, err := check.Check([]string{file})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{file}})
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 			require.Equal(t, guard.Finding{
@@ -44,27 +45,27 @@ func TestForbidName(t *testing.T) {
 				Pattern: "^(should|may|might)",
 			}
 
-			findings, err := check.Check([]string{file})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{file}})
 			require.NoError(t, err)
 			require.Empty(t, findings)
 		})
 
 		t.Run("returns an error for an invalid pattern", func(t *testing.T) {
 			check := guard.ForbidName{Name: "bad", Pattern: "("}
-			_, err := check.Check([]string{"x.go"})
+			_, err := check.Check(context.Background(), guard.Source{Files: []string{"x.go"}})
 			require.ErrorContains(t, err, "compile pattern")
 		})
 
 		t.Run("returns an error when ast-grep cannot read a file", func(t *testing.T) {
 			check := guard.ForbidName{Name: "no-should", Pattern: "^should"}
-			_, err := check.Check([]string{filepath.Join(t.TempDir(), "missing.go")})
+			_, err := check.Check(context.Background(), guard.Source{Files: []string{filepath.Join(t.TempDir(), "missing.go")}})
 			require.ErrorContains(t, err, "No such file or directory")
 		})
 
 		t.Run("returns an error when ast-grep cannot start", func(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
 			check := guard.ForbidName{Name: "no-should", Pattern: "^should"}
-			_, err := check.Check([]string{"a.go"})
+			_, err := check.Check(context.Background(), guard.Source{Files: []string{"a.go"}})
 			require.ErrorContains(t, err, "ast-grep")
 		})
 
@@ -76,7 +77,7 @@ func TestForbidName(t *testing.T) {
 			require.NoError(t, os.WriteFile(second, []byte("package p\nfunc mayBe() {}\n"), 0o644))
 
 			check := guard.ForbidName{Name: "no-should", Pattern: "^(should|may|might)"}
-			findings, err := check.Check([]string{first, second})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{first, second}})
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 			require.Equal(t, second, findings[0].File)
@@ -94,7 +95,7 @@ func TestForbidName(t *testing.T) {
 				Guideline: "naming.md §4",
 			}
 
-			findings, err := check.Check([]string{file})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{file}})
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 			require.Equal(t, "naming.md §4", findings[0].Guideline)
@@ -106,7 +107,7 @@ func TestForbidName(t *testing.T) {
 			require.NoError(t, os.WriteFile(file, []byte("package p\nfunc shouldDo() {}\n"), 0o644))
 
 			check := guard.ForbidName{Name: "no-should", Pattern: "should"}
-			findings, err := check.Check([]string{file})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{file}})
 			require.NoError(t, err)
 			require.Equal(t, []guard.Finding{{
 				File:  file,
@@ -126,12 +127,33 @@ func TestForbidName(t *testing.T) {
 				Pattern: "^(should|may|might)",
 			}
 
-			findings, err := check.Check([]string{file})
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{file}})
 			require.NoError(t, err)
 			require.Len(t, findings, 3)
 			require.Equal(t, "shouldDo", findings[0].Match)
 			require.Equal(t, "mayBe", findings[1].Match)
 			require.Equal(t, "mightWork", findings[2].Match)
+		})
+
+		t.Run("stops when the context is canceled", func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			check := guard.ForbidName{Name: "no-should", Pattern: "^should"}
+			_, err := check.Check(ctx, guard.Source{Files: []string{"a.go"}})
+			require.ErrorIs(t, err, context.Canceled)
+		})
+
+		t.Run("ignores non-Go files in the changed set", func(t *testing.T) {
+			dir := t.TempDir()
+			nonGo := filepath.Join(dir, "notes.md")
+			goFile := filepath.Join(dir, "a.go")
+			require.NoError(t, os.WriteFile(nonGo, []byte("shouldDo\n"), 0o644))
+			require.NoError(t, os.WriteFile(goFile, []byte("package p\n"), 0o644))
+
+			check := guard.ForbidName{Name: "no-should", Pattern: "^should"}
+			findings, err := check.Check(context.Background(), guard.Source{Files: []string{nonGo, goFile}})
+			require.NoError(t, err)
+			require.Empty(t, findings)
 		})
 	})
 }
