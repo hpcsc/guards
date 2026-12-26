@@ -171,7 +171,7 @@ func TestChangedFiles(t *testing.T) {
 			execCmd(t, dir, "git", "add", ".")
 			execCmd(t, dir, "git", "commit", "-m", "third")
 
-			files, err := changedFiles(dir, "HEAD~1", "HEAD", false, false)
+			files, err := changedFiles(context.Background(), dir, "HEAD~1", "HEAD", false, false)
 			require.NoError(t, err)
 			require.Equal(t, []string{"internal/new.go"}, files)
 		})
@@ -179,22 +179,51 @@ func TestChangedFiles(t *testing.T) {
 		t.Run("lists tracked files when all is set", func(t *testing.T) {
 			dir := repoWithConventionConfig(t)
 
-			files, err := changedFiles(dir, "", "", true, true)
+			files, err := changedFiles(context.Background(), dir, "", "", true, true)
 			require.NoError(t, err)
 			require.Contains(t, files, ".guards.yml")
 			require.Contains(t, files, "internal/util.go")
 		})
 
 		t.Run("returns an error outside a git repository", func(t *testing.T) {
-			_, err := changedFiles(t.TempDir(), "HEAD~1", "", true, false)
+			_, err := changedFiles(context.Background(), t.TempDir(), "HEAD~1", "", true, false)
 			require.ErrorContains(t, err, "Not a git repository")
 		})
 
 		t.Run("returns an error when git cannot start", func(t *testing.T) {
 			t.Setenv("PATH", t.TempDir())
-			_, err := changedFiles(t.TempDir(), "HEAD~1", "", true, false)
+			_, err := changedFiles(context.Background(), t.TempDir(), "HEAD~1", "", true, false)
 			require.ErrorContains(t, err, "list changed files")
 		})
+
+		t.Run("stops when the context is canceled", func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			_, err := changedFiles(ctx, t.TempDir(), "HEAD~1", "", true, false)
+			require.ErrorIs(t, err, context.Canceled)
+		})
+	})
+}
+
+func TestCheckoutFiles(t *testing.T) {
+	t.Run("writes the files at head into the target directory", func(t *testing.T) {
+		dir := repoWithConventionConfig(t)
+		writeFile(t, dir, "internal/new.go", "package internal\n\nfunc shouldDo() {}\n")
+		execCmd(t, dir, "git", "add", ".")
+		execCmd(t, dir, "git", "commit", "-m", "second")
+
+		target := t.TempDir()
+		err := checkoutFiles(context.Background(), dir, "HEAD", []string{"internal/new.go"}, target)
+		require.NoError(t, err)
+		content, err := os.ReadFile(filepath.Join(target, "internal", "new.go"))
+		require.NoError(t, err)
+		require.Equal(t, "package internal\n\nfunc shouldDo() {}\n", string(content))
+	})
+
+	t.Run("returns an error when the ref does not contain a file", func(t *testing.T) {
+		dir := repoWithConventionConfig(t)
+		err := checkoutFiles(context.Background(), dir, "HEAD~1", []string{"internal/new.go"}, t.TempDir())
+		require.ErrorContains(t, err, "show")
 	})
 }
 
@@ -561,7 +590,12 @@ conventions:
 `)
 			writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
 			writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
-			writeFile(t, dir, "internal/util.go", "package internal\n")
+			writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+`)
 			execCmd(t, dir, "git", "add", ".")
 			execCmd(t, dir, "git", "commit", "-m", "first")
 
@@ -586,6 +620,7 @@ conventions:
 
 			err = cmd.Run(context.Background(), []string{"guards", "--all"})
 			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up: internal/util.go:3: foundation imports cli (up)")
 		})
 
 		t.Run("convention checks inspect only changed files for the range", func(t *testing.T) {
@@ -744,6 +779,75 @@ conventions:
 			require.NoError(t, err)
 			require.Contains(t, stdout.String(), "no-should")
 			require.Contains(t, stdout.String(), "unit-build-tag")
+		})
+
+		t.Run("a positional range checks conventions at head rather than in the working tree", func(t *testing.T) {
+			dir := repoWithConventionConfig(t)
+			writeFile(t, dir, "internal/new_test.go", "package internal\n\nfunc shouldDo() {}\n")
+			execCmd(t, dir, "git", "add", ".")
+			execCmd(t, dir, "git", "commit", "-m", "second")
+			writeFile(t, dir, "internal/new_test.go", "//go:build unit\n\npackage internal\n\nfunc doWork() {}\n")
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "HEAD~1..HEAD", "--json"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), `"check":"no-should"`)
+			require.Contains(t, stdout.String(), `"check":"unit-build-tag"`)
+		})
+
+		t.Run("--all outside a git repository without conventions runs layer checks", func(t *testing.T) {
+			dir := t.TempDir()
+			writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+`)
+			writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+			writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+			writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+`)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "all"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up")
 		})
 
 		t.Run("a convention check error is reported", func(t *testing.T) {

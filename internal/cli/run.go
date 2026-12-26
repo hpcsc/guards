@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/hpcsc/guards/internal/adapter/golang"
@@ -91,32 +92,11 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if ruleName == "" {
-		files, err := changedFiles(wd, base, head, headIsWorkingTree, cmd.Bool("all"))
+		conventionFindings, err := runConventions(ctx, wd, base, head, headIsWorkingTree, cmd.Bool("all"), cfg.Conventions)
 		if err != nil {
 			return err
 		}
-		for _, c := range cfg.Conventions {
-			var conventionFindings []guard.Finding
-			switch c.Kind {
-			case "forbid-name":
-				conventionFindings, err = (guard.ForbidName{
-					Name:      c.Name,
-					Pattern:   c.Pattern,
-					Guideline: c.Guideline,
-				}).Check(files)
-			case "require-pattern":
-				conventionFindings, err = (guard.RequirePattern{
-					Name:      c.Name,
-					Pattern:   c.Pattern,
-					Scope:     c.Scope,
-					Guideline: c.Guideline,
-				}).Check(files)
-			}
-			if err != nil {
-				return err
-			}
-			findings = append(findings, conventionFindings...)
-		}
+		findings = append(findings, conventionFindings...)
 	}
 
 	out := cmd.Root().Writer
@@ -159,7 +139,74 @@ func formatFinding(f guard.Finding) string {
 	return text
 }
 
-func changedFiles(wd, base, head string, headIsWorkingTree, all bool) ([]string, error) {
+func runConventions(ctx context.Context, wd, base, head string, headIsWorkingTree, all bool, conventions []config.Convention) ([]guard.Finding, error) {
+	if len(conventions) == 0 {
+		return nil, nil
+	}
+
+	files, err := changedFiles(ctx, wd, base, head, headIsWorkingTree, all)
+	if err != nil {
+		return nil, err
+	}
+
+	sourceDir := wd
+	if !headIsWorkingTree {
+		checkoutDir, err := os.MkdirTemp("", "guards-conventions-*")
+		if err != nil {
+			return nil, fmt.Errorf("create convention checkout: %w", err)
+		}
+		defer os.RemoveAll(checkoutDir)
+		if err := checkoutFiles(ctx, wd, head, files, checkoutDir); err != nil {
+			return nil, err
+		}
+		sourceDir = checkoutDir
+	}
+
+	source := guard.Source{Dir: sourceDir, Files: files}
+	var findings []guard.Finding
+	for _, c := range conventions {
+		var conventionFindings []guard.Finding
+		switch c.Kind {
+		case "forbid-name":
+			conventionFindings, err = (guard.ForbidName{
+				Name:      c.Name,
+				Pattern:   c.Pattern,
+				Guideline: c.Guideline,
+			}).Check(ctx, source)
+		case "require-pattern":
+			conventionFindings, err = (guard.RequirePattern{
+				Name:      c.Name,
+				Pattern:   c.Pattern,
+				Scope:     c.Scope,
+				Guideline: c.Guideline,
+			}).Check(ctx, source)
+		}
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, conventionFindings...)
+	}
+	return findings, nil
+}
+
+func checkoutFiles(ctx context.Context, wd, ref string, files []string, dir string) error {
+	for _, file := range files {
+		content, err := exec.CommandContext(ctx, "git", "-C", wd, "show", ref+":"+file).Output()
+		if err != nil {
+			return fmt.Errorf("show %s:%s: %w", ref, file, err)
+		}
+		target := filepath.Join(dir, filepath.FromSlash(file))
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return fmt.Errorf("create %s: %w", target, err)
+		}
+		if err := os.WriteFile(target, content, 0o644); err != nil {
+			return fmt.Errorf("write %s: %w", target, err)
+		}
+	}
+	return nil
+}
+
+func changedFiles(ctx context.Context, wd, base, head string, headIsWorkingTree, all bool) ([]string, error) {
 	var args []string
 	if all {
 		args = []string{"ls-files", "-z"}
@@ -171,7 +218,7 @@ func changedFiles(wd, base, head string, headIsWorkingTree, all bool) ([]string,
 			args = append(args, base+".."+head)
 		}
 	}
-	cmd := exec.Command("git", args...)
+	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Dir = wd
 	out, err := cmd.Output()
 	if err != nil {
