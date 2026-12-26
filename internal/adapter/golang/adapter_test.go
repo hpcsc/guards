@@ -6,10 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/hpcsc/guards/internal/adapter/golang"
 	"github.com/hpcsc/guards/internal/config"
+	"github.com/hpcsc/guards/internal/model"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,6 +31,10 @@ func TestAdapter(t *testing.T) {
 			require.True(t, ids["testmod/pkg/a"])
 			require.True(t, ids["testmod/pkg/b"])
 			require.True(t, ids["testmod/pkg/unmapped"])
+			require.Len(t, m.Modules, 6)
+			for _, mod := range m.Modules {
+				require.False(t, strings.HasSuffix(mod.ID, ".test"))
+			}
 		})
 
 		t.Run("a package whose path matches a layer glob carries that layer", func(t *testing.T) {
@@ -116,6 +122,85 @@ func TestAdapter(t *testing.T) {
 				require.NotEqual(t, "testmod/pkg/unmapped", d.From)
 			}
 		})
+
+		t.Run("test files do not duplicate dependency facts and source positions are module-relative", func(t *testing.T) {
+			adapter := golang.New(moduleDir(t))
+
+			m, err := adapter.Snapshot(emptyLayers(t))
+			require.NoError(t, err)
+
+			require.Equal(t, []model.Dep{
+				{From: "testmod/pkg/a", To: "testmod/pkg/b", SourceFile: "pkg/a/a.go", SourceLine: 6},
+				{From: "testmod/pkg/a", To: "testmod/pkg/c", SourceFile: "pkg/a/a.go", SourceLine: 7},
+				{From: "testmod/pkg/a", To: "testmod/pkg/d", SourceFile: "pkg/a/other.go", SourceLine: 3},
+			}, m.Deps)
+		})
+	})
+
+	t.Run("declarations", func(t *testing.T) {
+		t.Run("a package yields one symbol entry for each declared type and function", func(t *testing.T) {
+			adapter := golang.New(moduleDir(t))
+
+			m, err := adapter.Snapshot(emptyLayers(t))
+			require.NoError(t, err)
+
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 11,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/a.go", Symbol: "Alias", File: "pkg/a/a.go", Line: 12,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/a.go", Symbol: "F", File: "pkg/a/a.go", Line: 19,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/other.go", Symbol: "Other", File: "pkg/a/other.go", Line: 5,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/other.go", Symbol: "UseOther", File: "pkg/a/other.go", Line: 7,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/b/b.go", Symbol: "G", File: "pkg/b/b.go", Line: 3,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/c/c.go", Symbol: "D", File: "pkg/c/c.go", Line: 3,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/d/d.go", Symbol: "E", File: "pkg/d/d.go", Line: 3,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/unmapped/unmapped.go", Symbol: "H", File: "pkg/unmapped/unmapped.go", Line: 5,
+			})
+			for _, d := range m.Declarations {
+				require.NotEqual(t, "Method", d.Symbol)
+				require.NotEqual(t, "ConstVal", d.Symbol)
+				require.NotEqual(t, "VarVal", d.Symbol)
+			}
+		})
+
+		t.Run("test files contribute their declarations without duplicating ordinary files", func(t *testing.T) {
+			adapter := golang.New(moduleDir(t))
+
+			m, err := adapter.Snapshot(emptyLayers(t))
+			require.NoError(t, err)
+
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/a_test.go", Symbol: "aTester", File: "pkg/a/a_test.go", Line: 9,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a/a_test.go", Symbol: "TestF", File: "pkg/a/a_test.go", Line: 11,
+			})
+			require.Contains(t, m.Declarations, model.Declaration{
+				Module: "testmod/pkg/a_test/external_test.go", Symbol: "ExternalHelper", File: "pkg/a/external_test.go", Line: 3,
+			})
+			count := 0
+			for _, d := range m.Declarations {
+				if d.Symbol == "A" {
+					count++
+				}
+			}
+			require.Equal(t, 1, count)
+		})
 	})
 
 	t.Run("snapshot at ref", func(t *testing.T) {
@@ -151,16 +236,68 @@ import (
 	"fmt"
 
 	"testmod/pkg/b"
+	"testmod/pkg/c"
 )
 
+type (
+	A     struct{}
+	Alias int
+)
+
+const ConstVal = 1
+
+var VarVal = 2
+
 func F() {
-	fmt.Println(b.G())
+	fmt.Println(b.G(), c.D())
 }
+
+func (a A) Method() {}
+`)
+	writeFile(t, tmp, "pkg/a/other.go", `package a
+
+import "testmod/pkg/d"
+
+type Other struct{}
+
+func UseOther() {
+	d.E()
+}
+`)
+	writeFile(t, tmp, "pkg/a/a_test.go", `package a
+
+import (
+	"testing"
+
+	"testmod/pkg/b"
+)
+
+type aTester struct{}
+
+func TestF(t *testing.T) {
+	b.G()
+}
+`)
+	writeFile(t, tmp, "pkg/a/external_test.go", `package a_test
+
+type ExternalHelper struct{}
 `)
 	writeFile(t, tmp, "pkg/b/b.go", `package b
 
 func G() string {
 	return "b"
+}
+`)
+	writeFile(t, tmp, "pkg/c/c.go", `package c
+
+func D() string {
+	return "d"
+}
+`)
+	writeFile(t, tmp, "pkg/d/d.go", `package d
+
+func E() string {
+	return "e"
 }
 `)
 	writeFile(t, tmp, "pkg/unmapped/unmapped.go", `package unmapped

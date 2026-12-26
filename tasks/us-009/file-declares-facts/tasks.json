@@ -69,7 +69,7 @@
     },
     {
       "n": 4,
-      "done": false,
+      "done": true,
       "title": "Extract declared types and functions from Go syntax",
       "language": "Go",
       "testable": true,

@@ -112,9 +112,9 @@ This change gives the model a `declares` fact for every Go declaration keyed to 
 **Behavior:** The Go adapter reads top-level type and function declarations from each package's syntax trees, including test files.
 
 **Acceptance Criteria:**
-- [ ] A package with declared types or functions yields one symbol entry for each declaration
-- [ ] Declarations carry their source file path and line
-- [ ] Test files in a package contribute their declarations as well as non-test files
+- [x] A package with declared types or functions yields one symbol entry for each declaration
+- [x] Declarations carry their source file path and line
+- [x] Test files in a package contribute their declarations as well as non-test files
 
 **Affected Files/Modules:**
 - `internal/adapter/golang/adapter.go` — read declarations from loaded package syntax

@@ -2,8 +2,10 @@ package golang
 
 import (
 	"fmt"
+	"go/ast"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -44,8 +46,9 @@ func (a *Adapter) SnapshotAt(ref string, layers config.Layers) (model.Snapshot, 
 
 func snapshotAt(dir string, layers config.Layers) (model.Snapshot, error) {
 	cfg := &packages.Config{
-		Mode: packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedSyntax | packages.NeedModule,
-		Dir:  dir,
+		Mode:  packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedSyntax | packages.NeedModule,
+		Dir:   dir,
+		Tests: true,
 	}
 	pkgs, err := packages.Load(cfg, "./...")
 	if err != nil {
@@ -57,32 +60,62 @@ func snapshotAt(dir string, layers config.Layers) (model.Snapshot, error) {
 
 	modulePath := modulePath(pkgs)
 	m := model.Snapshot{}
+	seenModules := make(map[string]bool)
+	seenFiles := make(map[string]bool)
+	seenDeps := make(map[string]bool)
 	for _, pkg := range pkgs {
+		if strings.HasSuffix(pkg.ID, ".test") || pkg.ForTest != "" {
+			continue
+		}
 		pkgImportPath := pkg.PkgPath
-		m.Modules = append(m.Modules, model.Module{
-			ID:    pkgImportPath,
-			Layer: moduleLayer(pkg, layers),
-		})
-
-		for _, imp := range pkg.Imports {
-			impPath := imp.PkgPath
-			if !importedBySameModule(impPath, modulePath) {
-				continue
-			}
-			file, line := importSource(pkg, impPath)
-			if file != "" && modulePath != "" {
-				file = strings.TrimPrefix(file, dir+"/")
-			}
-			m.Deps = append(m.Deps, model.Dep{
-				From:       pkgImportPath,
-				To:         impPath,
-				SourceFile: file,
-				SourceLine: line,
+		if !seenModules[pkgImportPath] {
+			seenModules[pkgImportPath] = true
+			m.Modules = append(m.Modules, model.Module{
+				ID:    pkgImportPath,
+				Layer: moduleLayer(pkg, layers),
 			})
+		}
+
+		unique := uniqueSyntax(pkg, seenFiles)
+		m.Declarations = append(m.Declarations, declarations(unique, dir)...)
+
+		for _, f := range unique.Syntax {
+			file := strings.TrimPrefix(pkg.Fset.Position(f.Package).Filename, dir+"/")
+			for _, spec := range f.Imports {
+				impPath := unquote(spec.Path.Value)
+				if !importedBySameModule(impPath, modulePath) {
+					continue
+				}
+				key := pkgImportPath + "\x00" + impPath
+				if seenDeps[key] {
+					continue
+				}
+				seenDeps[key] = true
+				m.Deps = append(m.Deps, model.Dep{
+					From:       pkgImportPath,
+					To:         impPath,
+					SourceFile: file,
+					SourceLine: pkg.Fset.Position(spec.Pos()).Line,
+				})
+			}
 		}
 	}
 
 	return m, nil
+}
+
+func uniqueSyntax(pkg *packages.Package, seen map[string]bool) *packages.Package {
+	unique := *pkg
+	unique.Syntax = nil
+	for _, f := range pkg.Syntax {
+		file := pkg.Fset.Position(f.Package).Filename
+		if seen[file] {
+			continue
+		}
+		seen[file] = true
+		unique.Syntax = append(unique.Syntax, f)
+	}
+	return &unique
 }
 
 func modulePath(pkgs []*packages.Package) string {
@@ -111,20 +144,37 @@ func importedBySameModule(importPath, modulePath string) bool {
 	return modulePath != "" && (importPath == modulePath || strings.HasPrefix(importPath, modulePath+"/"))
 }
 
-func importSource(pkg *packages.Package, targetPath string) (string, int) {
-	for i, f := range pkg.Syntax {
-		for _, spec := range f.Imports {
-			if unquote(spec.Path.Value) != targetPath {
-				continue
+func declarations(pkg *packages.Package, dir string) []model.Declaration {
+	var result []model.Declaration
+	for _, f := range pkg.Syntax {
+		file := strings.TrimPrefix(pkg.Fset.Position(f.Package).Filename, dir+"/")
+		fileModule := pkg.PkgPath + "/" + filepath.Base(file)
+		for _, decl := range f.Decls {
+			switch d := decl.(type) {
+			case *ast.GenDecl:
+				for _, spec := range d.Specs {
+					if ts, ok := spec.(*ast.TypeSpec); ok {
+						result = append(result, model.Declaration{
+							Module: fileModule,
+							Symbol: ts.Name.Name,
+							File:   file,
+							Line:   pkg.Fset.Position(ts.Name.Pos()).Line,
+						})
+					}
+				}
+			case *ast.FuncDecl:
+				if d.Recv == nil {
+					result = append(result, model.Declaration{
+						Module: fileModule,
+						Symbol: d.Name.Name,
+						File:   file,
+						Line:   pkg.Fset.Position(d.Name.Pos()).Line,
+					})
+				}
 			}
-			var file string
-			if i < len(pkg.GoFiles) {
-				file = pkg.GoFiles[i]
-			}
-			return file, pkg.Fset.Position(spec.Pos()).Line
 		}
 	}
-	return "", 0
+	return result
 }
 
 func unquote(s string) string {
