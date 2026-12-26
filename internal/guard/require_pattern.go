@@ -1,8 +1,10 @@
 package guard
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
+	"strings"
 )
 
 type RequirePattern struct {
@@ -12,28 +14,50 @@ type RequirePattern struct {
 	Guideline string
 }
 
-func (r RequirePattern) Check(files []string) ([]Finding, error) {
-	var findings []Finding
-	for _, file := range files {
-		inScope, err := filepath.Match(r.Scope, filepath.Base(file))
+func (r RequirePattern) Check(ctx context.Context, source Source) ([]Finding, error) {
+	var inScope []string
+	for _, file := range source.Files {
+		if !strings.HasSuffix(file, ".go") {
+			continue
+		}
+		ok, err := matchScope(r.Scope, file)
 		if err != nil {
 			return nil, fmt.Errorf("match scope %q: %w", r.Scope, err)
 		}
-		if !inScope {
-			continue
-		}
-		matches, err := astGrep(r.Pattern, "", file)
-		if err != nil {
-			return nil, err
-		}
-		if len(matches) == 0 {
-			findings = append(findings, Finding{
-				File:      file,
-				Check:     r.Name,
-				Pattern:   r.Pattern,
-				Guideline: r.Guideline,
-			})
+		if ok {
+			inScope = append(inScope, file)
 		}
 	}
+	if len(inScope) == 0 {
+		return nil, nil
+	}
+
+	matched := make(map[string]bool)
+	err := astGrep(ctx, Source{Dir: source.Dir, Files: inScope}, r.Pattern, "", func(match astGrepMatch) {
+		matched[match.File] = true
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	var findings []Finding
+	for _, file := range inScope {
+		if matched[file] {
+			continue
+		}
+		findings = append(findings, Finding{
+			File:      file,
+			Check:     r.Name,
+			Pattern:   r.Pattern,
+			Guideline: r.Guideline,
+		})
+	}
 	return findings, nil
+}
+
+func matchScope(scope, file string) (bool, error) {
+	if strings.Contains(scope, "/") {
+		return filepath.Match(scope, filepath.ToSlash(file))
+	}
+	return filepath.Match(scope, filepath.Base(file))
 }
