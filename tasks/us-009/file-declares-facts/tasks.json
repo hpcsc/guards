@@ -24,7 +24,7 @@
     },
     {
       "n": 2,
-      "done": false,
+      "done": true,
       "title": "Compute added and removed facts between snapshots",
       "language": "Go",
       "testable": true,

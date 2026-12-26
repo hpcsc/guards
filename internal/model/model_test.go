@@ -145,4 +145,110 @@ func TestSnapshot(t *testing.T) {
 			require.Empty(t, added)
 		})
 	})
+
+	t.Run("AddedDeclarations", func(t *testing.T) {
+		a := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
+		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
+
+		t.Run("a declaration present in head but absent in base is reported as added", func(t *testing.T) {
+			base := model.Snapshot{}
+			head := model.Snapshot{Declarations: []model.Declaration{a}}
+
+			require.Equal(t, []model.Declaration{a}, head.AddedDeclarations(base))
+		})
+
+		t.Run("a declaration present in both snapshots is reported as neither added nor removed", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a}}
+			head := model.Snapshot{Declarations: []model.Declaration{a}}
+
+			require.Empty(t, head.AddedDeclarations(base))
+			require.Empty(t, base.RemovedDeclarations(head))
+		})
+
+		t.Run("a declaration that only moved to another line is not reported as added or removed", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a}}
+			moved := a
+			moved.Line = 9
+			head := model.Snapshot{Declarations: []model.Declaration{moved}}
+
+			require.Empty(t, head.AddedDeclarations(base))
+			require.Empty(t, base.RemovedDeclarations(head))
+		})
+
+		t.Run("multiple added declarations are all reported", func(t *testing.T) {
+			base := model.Snapshot{}
+			head := model.Snapshot{Declarations: []model.Declaration{a, b}}
+
+			require.Equal(t, []model.Declaration{a, b}, head.AddedDeclarations(base))
+		})
+	})
+
+	t.Run("RemovedDeclarations", func(t *testing.T) {
+		a := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
+		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
+
+		t.Run("a declaration present in base but absent in head is reported as removed", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a}}
+			head := model.Snapshot{}
+
+			require.Equal(t, []model.Declaration{a}, base.RemovedDeclarations(head))
+		})
+
+		t.Run("a declaration present only in head is not reported as removed", func(t *testing.T) {
+			base := model.Snapshot{}
+			head := model.Snapshot{Declarations: []model.Declaration{a}}
+
+			require.Empty(t, base.RemovedDeclarations(head))
+		})
+
+		t.Run("a removed declaration is not reported as added", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a, b}}
+			head := model.Snapshot{Declarations: []model.Declaration{a}}
+
+			require.Empty(t, head.AddedDeclarations(base))
+			require.Equal(t, []model.Declaration{b}, base.RemovedDeclarations(head))
+		})
+	})
+
+	t.Run("ChangedDeclarationModules", func(t *testing.T) {
+		changed := func(head, base model.Snapshot) []string {
+			return model.Diff{
+				AddedDeclarations:   head.AddedDeclarations(base),
+				RemovedDeclarations: base.RemovedDeclarations(head),
+			}.ChangedDeclarationModules()
+		}
+
+		a1 := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
+		a2 := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "DoA", File: "pkg/a/a.go", Line: 7}
+		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
+		c := model.Declaration{Module: "testmod/pkg/c/c.go", Symbol: "C", File: "pkg/c/c.go", Line: 4}
+
+		t.Run("changed modules are the deduplicated modules of added and removed declarations", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a1, b}}
+			head := model.Snapshot{Declarations: []model.Declaration{a1, a2, c}}
+
+			require.Equal(t, []string{"testmod/pkg/a/a.go", "testmod/pkg/b/b.go", "testmod/pkg/c/c.go"}, changed(head, base))
+		})
+
+		t.Run("a module with added and removed declarations appears once", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a1}}
+			head := model.Snapshot{Declarations: []model.Declaration{a2}}
+
+			require.Equal(t, []string{"testmod/pkg/a/a.go"}, changed(head, base))
+		})
+
+		t.Run("multiple removed declarations across modules are deduplicated", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a1, a2, b, c}}
+			head := model.Snapshot{}
+
+			require.Equal(t, []string{"testmod/pkg/a/a.go", "testmod/pkg/b/b.go", "testmod/pkg/c/c.go"}, changed(head, base))
+		})
+
+		t.Run("no declaration changes yields no changed modules", func(t *testing.T) {
+			base := model.Snapshot{Declarations: []model.Declaration{a1, b}}
+			head := model.Snapshot{Declarations: []model.Declaration{a1, b}}
+
+			require.Empty(t, changed(head, base))
+		})
+	})
 }

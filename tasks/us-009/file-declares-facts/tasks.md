@@ -52,10 +52,10 @@ This change gives the model a `declares` fact for every Go declaration keyed to 
 **Behavior:** The model can determine which declaration facts were added or removed between a base and a head snapshot, and which file modules changed.
 
 **Acceptance Criteria:**
-- [ ] A declaration present in head but absent in base is reported as added
-- [ ] A declaration present in base but absent in head is reported as removed
-- [ ] A declaration present in both snapshots is reported as neither added nor removed
-- [ ] The changed file modules are the deduplicated modules of added and removed declaration facts
+- [x] A declaration present in head but absent in base is reported as added
+- [x] A declaration present in base but absent in head is reported as removed
+- [x] A declaration present in both snapshots is reported as neither added nor removed
+- [x] The changed file modules are the deduplicated modules of added and removed declaration facts
 
 **Affected Files/Modules:**
 - `internal/model/model.go` — add the diff type and declaration diff methods
