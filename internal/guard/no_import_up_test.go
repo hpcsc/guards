@@ -22,10 +22,10 @@ func TestNoImportUp(t *testing.T) {
 	}
 
 	t.Run("an added depends whose from layer is after to in the order produces a finding", func(t *testing.T) {
-		added := []model.Depends{
+		added := []model.Dep{
 			{From: "github.com/hpcsc/guards/internal/config", To: "github.com/hpcsc/guards/internal/cli", SourceFile: "internal/config/load.go", SourceLine: 5},
 		}
-		head := model.Model{
+		head := model.Snapshot{
 			Modules: []model.Module{
 				{ID: "github.com/hpcsc/guards/internal/config", Layer: "foundation"},
 				{ID: "github.com/hpcsc/guards/internal/cli", Layer: "cli"},
@@ -37,10 +37,10 @@ func TestNoImportUp(t *testing.T) {
 	})
 
 	t.Run("an added depends whose from layer is before to in the order produces no finding", func(t *testing.T) {
-		added := []model.Depends{
+		added := []model.Dep{
 			{From: "github.com/hpcsc/guards/internal/cli", To: "github.com/hpcsc/guards/internal/guard", SourceFile: "internal/cli/root.go", SourceLine: 10},
 		}
-		head := model.Model{
+		head := model.Snapshot{
 			Modules: []model.Module{
 				{ID: "github.com/hpcsc/guards/internal/cli", Layer: "cli"},
 				{ID: "github.com/hpcsc/guards/internal/guard", Layer: "core"},
@@ -52,10 +52,10 @@ func TestNoImportUp(t *testing.T) {
 	})
 
 	t.Run("an added depends from a layer to the same layer produces no finding", func(t *testing.T) {
-		added := []model.Depends{
+		added := []model.Dep{
 			{From: "github.com/hpcsc/guards/internal/cli/release", To: "github.com/hpcsc/guards/internal/cli/version"},
 		}
-		head := model.Model{
+		head := model.Snapshot{
 			Modules: []model.Module{
 				{ID: "github.com/hpcsc/guards/internal/cli/release", Layer: "cli"},
 				{ID: "github.com/hpcsc/guards/internal/cli/version", Layer: "cli"},
@@ -67,10 +67,10 @@ func TestNoImportUp(t *testing.T) {
 	})
 
 	t.Run("an added depends where from has no layer produces no finding", func(t *testing.T) {
-		added := []model.Depends{
+		added := []model.Dep{
 			{From: "github.com/hpcsc/guards/internal/unknown", To: "github.com/hpcsc/guards/internal/cli"},
 		}
-		head := model.Model{
+		head := model.Snapshot{
 			Modules: []model.Module{
 				{ID: "github.com/hpcsc/guards/internal/unknown", Layer: ""},
 				{ID: "github.com/hpcsc/guards/internal/cli", Layer: "cli"},
@@ -82,10 +82,10 @@ func TestNoImportUp(t *testing.T) {
 	})
 
 	t.Run("an added depends where to has no layer produces no finding", func(t *testing.T) {
-		added := []model.Depends{
+		added := []model.Dep{
 			{From: "github.com/hpcsc/guards/internal/cli", To: "github.com/hpcsc/guards/internal/unknown"},
 		}
-		head := model.Model{
+		head := model.Snapshot{
 			Modules: []model.Module{
 				{ID: "github.com/hpcsc/guards/internal/cli", Layer: "cli"},
 				{ID: "github.com/hpcsc/guards/internal/unknown", Layer: ""},
@@ -98,10 +98,10 @@ func TestNoImportUp(t *testing.T) {
 
 	t.Run("findings", func(t *testing.T) {
 		t.Run("a finding carries the file, line, check name, and the two layers", func(t *testing.T) {
-			added := []model.Depends{
+			added := []model.Dep{
 				{From: "github.com/hpcsc/guards/internal/config", To: "github.com/hpcsc/guards/internal/cli", SourceFile: "internal/config/load.go", SourceLine: 5},
 			}
-			head := model.Model{
+			head := model.Snapshot{
 				Modules: []model.Module{
 					{ID: "github.com/hpcsc/guards/internal/config", Layer: "foundation"},
 					{ID: "github.com/hpcsc/guards/internal/cli", Layer: "cli"},

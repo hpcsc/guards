@@ -293,7 +293,7 @@ The shaded chain — runner, then cycle detection, then the commit gate — is t
 - [ ] A module whose functions use types from multiple other modules produces no finding (it's glue, not misplaced operations)
 - [ ] The finding cites the check name (`package-cohesion`), the file, and the two modules involved
 
-**Context:** A package like `internal/core` whose sole function is `AddedDepends(base, head Model) []Depends` — parameters and return type all from `model` — is a package that may not be a package. The guard reports the observation; the team decides whether to act. The same contract as every other guard: deterministic observation, not judgment.
+**Context:** A package like `internal/core` whose sole function is `AddedDeps(base, head Snapshot) []Dep` — parameters and return type all from `model` — is a package that may not be a package. The guard reports the observation; the team decides whether to act. The same contract as every other guard: deterministic observation, not judgment.
 
 **Depends on:** US-007, US-008
 

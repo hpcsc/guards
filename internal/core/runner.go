@@ -9,11 +9,11 @@ import (
 )
 
 type Adapter interface {
-	Model(layers config.Layers) (model.Model, error)
-	ModelAt(ref string, layers config.Layers) (model.Model, error)
+	Snapshot(layers config.Layers) (model.Snapshot, error)
+	SnapshotAt(ref string, layers config.Layers) (model.Snapshot, error)
 }
 
-type Guard func(added []model.Depends, head model.Model, layers config.Layers) []guard.Finding
+type Guard func(added []model.Dep, head model.Snapshot, layers config.Layers) []guard.Finding
 
 type Runner struct {
 	adapter Adapter
@@ -25,34 +25,34 @@ func NewRunner(adapter Adapter, guards ...Guard) *Runner {
 }
 
 func (r *Runner) Run(base string, head string, headIsWorkingTree bool, all bool, layers config.Layers) ([]guard.Finding, error) {
-	var headModel model.Model
+	var headSnapshot model.Snapshot
 	var err error
 	if headIsWorkingTree {
-		headModel, err = r.adapter.Model(layers)
+		headSnapshot, err = r.adapter.Snapshot(layers)
 	} else {
-		headModel, err = r.adapter.ModelAt(head, layers)
+		headSnapshot, err = r.adapter.SnapshotAt(head, layers)
 	}
 	if err != nil {
 		if headIsWorkingTree {
-			return nil, fmt.Errorf("build model at working tree: %w", err)
+			return nil, fmt.Errorf("build snapshot at working tree: %w", err)
 		}
-		return nil, fmt.Errorf("build model at %s: %w", head, err)
+		return nil, fmt.Errorf("build snapshot at %s: %w", head, err)
 	}
 
-	var added []model.Depends
+	var added []model.Dep
 	if all {
-		added = headModel.Depends
+		added = headSnapshot.Deps
 	} else {
-		baseModel, err := r.adapter.ModelAt(base, layers)
+		baseSnapshot, err := r.adapter.SnapshotAt(base, layers)
 		if err != nil {
-			return nil, fmt.Errorf("build model at %s: %w", base, err)
+			return nil, fmt.Errorf("build snapshot at %s: %w", base, err)
 		}
-		added = headModel.AddedDepends(baseModel)
+		added = headSnapshot.AddedDeps(baseSnapshot)
 	}
 
 	var findings []guard.Finding
 	for _, g := range r.guards {
-		findings = append(findings, g(added, headModel, layers)...)
+		findings = append(findings, g(added, headSnapshot, layers)...)
 	}
 	return findings, nil
 }

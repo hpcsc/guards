@@ -140,10 +140,10 @@ func TestRunGuards(t *testing.T) {
 				},
 			}
 
-			added := []model.Depends{
+			added := []model.Dep{
 				{From: "testmod/internal/x", To: "testmod/cmd/y", SourceFile: "internal/x/x.go", SourceLine: 5},
 			}
-			head := model.Model{
+			head := model.Snapshot{
 				Modules: []model.Module{
 					{ID: "testmod/internal/x", Layer: "foundation"},
 					{ID: "testmod/cmd/y", Layer: "cli"},

@@ -164,7 +164,7 @@ conventions:
 		})
 
 		t.Run("a forbid-name convention missing a pattern is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Kind: "forbid-name", Name: "no-should", Guideline: "naming.md §4"}},
 			}
@@ -173,7 +173,7 @@ conventions:
 		})
 
 		t.Run("a require-pattern convention missing scope is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Kind: "require-pattern", Name: "unit-build-tag", Pattern: "//go:build unit", Guideline: "go/testing-patterns.md"}},
 			}
@@ -182,7 +182,7 @@ conventions:
 		})
 
 		t.Run("a convention with an unknown kind is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Kind: "mystery", Name: "x", Pattern: "p", Guideline: "g"}},
 			}
@@ -191,7 +191,7 @@ conventions:
 		})
 
 		t.Run("a convention missing a name is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Kind: "forbid-name", Pattern: "p", Guideline: "g"}},
 			}
@@ -200,7 +200,7 @@ conventions:
 		})
 
 		t.Run("a convention missing a guideline is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Kind: "forbid-name", Name: "x", Pattern: "p"}},
 			}
@@ -209,7 +209,7 @@ conventions:
 		})
 
 		t.Run("a convention missing a kind is refused", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{{Name: "x", Pattern: "p", Guideline: "g"}},
 			}
@@ -218,7 +218,7 @@ conventions:
 		})
 
 		t.Run("an invalid convention reports its index", func(t *testing.T) {
-			cfg := config.Config{
+			cfg := config.Settings{
 				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
 				Conventions: []config.Convention{
 					{Kind: "forbid-name", Name: "ok", Pattern: "p", Guideline: "g"},

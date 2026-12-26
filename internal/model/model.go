@@ -5,41 +5,41 @@ type Module struct {
 	Layer string
 }
 
-type Depends struct {
+type Dep struct {
 	From       string
 	To         string
 	SourceFile string
 	SourceLine int
 }
 
-type Model struct {
+type Snapshot struct {
 	Modules []Module
-	Depends []Depends
+	Deps    []Dep
 }
 
-func (head Model) AddedDepends(base Model) []Depends {
-	if len(base.Depends) == 0 {
-		return head.Depends
+func (head Snapshot) AddedDeps(base Snapshot) []Dep {
+	if len(base.Deps) == 0 {
+		return head.Deps
 	}
-	if len(head.Depends) == 0 {
+	if len(head.Deps) == 0 {
 		return nil
 	}
 
-	inBase := make(map[dependsKey]bool, len(base.Depends))
-	for _, d := range base.Depends {
-		inBase[dependsKey{d.From, d.To}] = true
+	inBase := make(map[depKey]bool, len(base.Deps))
+	for _, d := range base.Deps {
+		inBase[depKey{d.From, d.To}] = true
 	}
 
-	var added []Depends
-	for _, d := range head.Depends {
-		if !inBase[dependsKey{d.From, d.To}] {
+	var added []Dep
+	for _, d := range head.Deps {
+		if !inBase[depKey{d.From, d.To}] {
 			added = append(added, d)
 		}
 	}
 	return added
 }
 
-type dependsKey struct {
+type depKey struct {
 	from string
 	to   string
 }

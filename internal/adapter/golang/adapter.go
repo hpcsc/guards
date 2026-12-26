@@ -20,43 +20,43 @@ func New(dir string) *Adapter {
 	return &Adapter{dir: dir}
 }
 
-func (a *Adapter) Model(layers config.Layers) (model.Model, error) {
-	return modelAt(a.dir, layers)
+func (a *Adapter) Snapshot(layers config.Layers) (model.Snapshot, error) {
+	return snapshotAt(a.dir, layers)
 }
 
-func (a *Adapter) ModelAt(ref string, layers config.Layers) (model.Model, error) {
+func (a *Adapter) SnapshotAt(ref string, layers config.Layers) (model.Snapshot, error) {
 	workDir, err := os.MkdirTemp("", "guards-checkout-*")
 	if err != nil {
-		return model.Model{}, fmt.Errorf("create checkout dir: %w", err)
+		return model.Snapshot{}, fmt.Errorf("create checkout dir: %w", err)
 	}
 	defer os.RemoveAll(workDir)
 
 	cmd := exec.Command("git", "-C", a.dir, "worktree", "add", "--detach", workDir, ref)
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return model.Model{}, fmt.Errorf("checkout %s: %s: %w", ref, string(out), err)
+		return model.Snapshot{}, fmt.Errorf("checkout %s: %s: %w", ref, string(out), err)
 	}
 	defer func() {
 		exec.Command("git", "-C", a.dir, "worktree", "remove", "--force", workDir).Run()
 	}()
 
-	return modelAt(workDir, layers)
+	return snapshotAt(workDir, layers)
 }
 
-func modelAt(dir string, layers config.Layers) (model.Model, error) {
+func snapshotAt(dir string, layers config.Layers) (model.Snapshot, error) {
 	cfg := &packages.Config{
 		Mode: packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedSyntax | packages.NeedModule,
 		Dir:  dir,
 	}
 	pkgs, err := packages.Load(cfg, "./...")
 	if err != nil {
-		return model.Model{}, fmt.Errorf("load packages in %s: %w", dir, err)
+		return model.Snapshot{}, fmt.Errorf("load packages in %s: %w", dir, err)
 	}
 	if n := packages.PrintErrors(pkgs); n > 0 {
-		return model.Model{}, fmt.Errorf("package errors in %s", dir)
+		return model.Snapshot{}, fmt.Errorf("package errors in %s", dir)
 	}
 
 	modulePath := modulePath(pkgs)
-	m := model.Model{}
+	m := model.Snapshot{}
 	for _, pkg := range pkgs {
 		pkgImportPath := pkg.PkgPath
 		m.Modules = append(m.Modules, model.Module{
@@ -73,7 +73,7 @@ func modelAt(dir string, layers config.Layers) (model.Model, error) {
 			if file != "" && modulePath != "" {
 				file = strings.TrimPrefix(file, dir+"/")
 			}
-			m.Depends = append(m.Depends, model.Depends{
+			m.Deps = append(m.Deps, model.Dep{
 				From:       pkgImportPath,
 				To:         impPath,
 				SourceFile: file,

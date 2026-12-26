@@ -22,27 +22,27 @@ type Convention struct {
 	Guideline string `yaml:"guideline"`
 }
 
-type Config struct {
+type Settings struct {
 	Layers      Layers
 	Conventions []Convention
 }
 
-func Parse(data []byte) (Config, error) {
+func Parse(data []byte) (Settings, error) {
 	var doc struct {
 		Layers      *Layers      `yaml:"layers"`
 		Conventions []Convention `yaml:"conventions"`
 	}
 	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return Config{}, err
+		return Settings{}, err
 	}
 	if doc.Layers == nil {
-		return Config{}, errors.New("missing layers key in config")
+		return Settings{}, errors.New("missing layers key in config")
 	}
 
-	return Config{Layers: *doc.Layers, Conventions: doc.Conventions}, nil
+	return Settings{Layers: *doc.Layers, Conventions: doc.Conventions}, nil
 }
 
-func (c Config) Validate() error {
+func (c Settings) Validate() error {
 	if err := c.Layers.Validate(); err != nil {
 		return err
 	}

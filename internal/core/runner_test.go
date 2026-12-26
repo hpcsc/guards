@@ -16,22 +16,22 @@ import (
 var errStub = errors.New("stub error")
 
 type stubAdapter struct {
-	baseModel model.Model
-	headModel model.Model
-	baseErr   error
-	headErr   error
-	headAtErr error
+	baseSnapshot model.Snapshot
+	headSnapshot model.Snapshot
+	baseErr      error
+	headErr      error
+	headAtErr    error
 }
 
-func (s *stubAdapter) Model(_ config.Layers) (model.Model, error) {
-	return s.headModel, s.headErr
+func (s *stubAdapter) Snapshot(_ config.Layers) (model.Snapshot, error) {
+	return s.headSnapshot, s.headErr
 }
 
-func (s *stubAdapter) ModelAt(ref string, _ config.Layers) (model.Model, error) {
+func (s *stubAdapter) SnapshotAt(ref string, _ config.Layers) (model.Snapshot, error) {
 	if ref == "base" {
-		return s.baseModel, s.baseErr
+		return s.baseSnapshot, s.baseErr
 	}
-	return s.headModel, s.headAtErr
+	return s.headSnapshot, s.headAtErr
 }
 
 var layers = config.Layers{
@@ -39,14 +39,14 @@ var layers = config.Layers{
 	Map:   map[string][]string{"cli": {"cmd/"}, "foundation": {"internal/"}},
 }
 
-func alwaysFinding(added []model.Depends, _ model.Model, _ config.Layers) []guard.Finding {
+func alwaysFinding(added []model.Dep, _ model.Snapshot, _ config.Layers) []guard.Finding {
 	if len(added) == 0 {
 		return nil
 	}
 	return []guard.Finding{{Check: "always", File: "x.go", Line: 1}}
 }
 
-func neverFinding(_ []model.Depends, _ model.Model, _ config.Layers) []guard.Finding {
+func neverFinding(_ []model.Dep, _ model.Snapshot, _ config.Layers) []guard.Finding {
 	return nil
 }
 
@@ -54,10 +54,10 @@ func TestRunner(t *testing.T) {
 	t.Run("run", func(t *testing.T) {
 		t.Run("builds models at base and head, diffs them, and runs every guard", func(t *testing.T) {
 			adapter := &stubAdapter{
-				baseModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+				baseSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
 				},
-				headModel: model.Model{
+				headSnapshot: model.Snapshot{
 					Modules: []model.Module{
 						{ID: "testmod/internal/a", Layer: "foundation"},
 						{ID: "testmod/cmd/b", Layer: "cli"},
@@ -74,9 +74,9 @@ func TestRunner(t *testing.T) {
 
 		t.Run("when head is the working tree, uses Model", func(t *testing.T) {
 			adapter := &stubAdapter{
-				baseModel: model.Model{},
-				headModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+				baseSnapshot: model.Snapshot{},
+				headSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
 					Modules: []model.Module{
 						{ID: "testmod/foundation/x", Layer: "foundation"},
 						{ID: "testmod/cli/y", Layer: "cli"},
@@ -93,9 +93,9 @@ func TestRunner(t *testing.T) {
 
 		t.Run("a new depend not in base reaches the guard", func(t *testing.T) {
 			adapter := &stubAdapter{
-				baseModel: model.Model{},
-				headModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+				baseSnapshot: model.Snapshot{},
+				headSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
 					Modules: []model.Module{
 						{ID: "testmod/foundation/x", Layer: "foundation"},
 						{ID: "testmod/cli/y", Layer: "cli"},
@@ -111,11 +111,11 @@ func TestRunner(t *testing.T) {
 
 		t.Run("all mode feeds every head depend to the guard", func(t *testing.T) {
 			adapter := &stubAdapter{
-				baseModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+				baseSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
 				},
-				headModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
+				headSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/internal/a", To: "testmod/cmd/b"}},
 					Modules: []model.Module{
 						{ID: "testmod/internal/a", Layer: "foundation"},
 						{ID: "testmod/cmd/b", Layer: "cli"},
@@ -130,13 +130,13 @@ func TestRunner(t *testing.T) {
 		})
 
 		t.Run("a depend present at both base and head is not added", func(t *testing.T) {
-			shared := model.Depends{From: "testmod/foundation/x", To: "testmod/cli/y"}
+			shared := model.Dep{From: "testmod/foundation/x", To: "testmod/cli/y"}
 			adapter := &stubAdapter{
-				baseModel: model.Model{
-					Depends: []model.Depends{shared},
+				baseSnapshot: model.Snapshot{
+					Deps: []model.Dep{shared},
 				},
-				headModel: model.Model{
-					Depends: []model.Depends{shared},
+				headSnapshot: model.Snapshot{
+					Deps: []model.Dep{shared},
 					Modules: []model.Module{
 						{ID: "testmod/foundation/x", Layer: "foundation"},
 						{ID: "testmod/cli/y", Layer: "cli"},
@@ -152,9 +152,9 @@ func TestRunner(t *testing.T) {
 
 		t.Run("collects findings from multiple guards", func(t *testing.T) {
 			adapter := &stubAdapter{
-				baseModel: model.Model{},
-				headModel: model.Model{
-					Depends: []model.Depends{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
+				baseSnapshot: model.Snapshot{},
+				headSnapshot: model.Snapshot{
+					Deps: []model.Dep{{From: "testmod/foundation/x", To: "testmod/cli/y"}},
 					Modules: []model.Module{
 						{ID: "testmod/foundation/x", Layer: "foundation"},
 						{ID: "testmod/cli/y", Layer: "cli"},

@@ -19,7 +19,7 @@ func TestAdapter(t *testing.T) {
 			dir := moduleDir(t)
 			adapter := golang.New(dir)
 
-			m, err := adapter.Model(emptyLayers(t))
+			m, err := adapter.Snapshot(emptyLayers(t))
 			require.NoError(t, err)
 
 			ids := make(map[string]bool)
@@ -40,7 +40,7 @@ func TestAdapter(t *testing.T) {
 				Map:   map[string][]string{"testlayer": {"pkg/a/", "pkg/b/"}},
 			}
 
-			m, err := adapter.Model(layers)
+			m, err := adapter.Snapshot(layers)
 			require.NoError(t, err)
 
 			for _, mod := range m.Modules {
@@ -62,7 +62,7 @@ func TestAdapter(t *testing.T) {
 				Map:   map[string][]string{"testlayer": {"pkg/a/"}},
 			}
 
-			m, err := adapter.Model(layers)
+			m, err := adapter.Snapshot(layers)
 			require.NoError(t, err)
 
 			for _, mod := range m.Modules {
@@ -78,62 +78,62 @@ func TestAdapter(t *testing.T) {
 			dir := moduleDir(t)
 			adapter := golang.New(dir)
 
-			m, err := adapter.Model(emptyLayers(t))
+			m, err := adapter.Snapshot(emptyLayers(t))
 			require.NoError(t, err)
 
 			var found bool
-			for _, d := range m.Depends {
+			for _, d := range m.Deps {
 				if d.From == "testmod/pkg/a" && d.To == "testmod/pkg/b" {
 					found = true
 					require.NotEmpty(t, d.SourceFile)
 					require.Positive(t, d.SourceLine)
 				}
 			}
-			require.True(t, found, "expected depends fact from pkg/a to pkg/b")
+			require.True(t, found, "expected dep fact from pkg/a to pkg/b")
 		})
 
-		t.Run("an import of a package outside the module produces no depends fact", func(t *testing.T) {
+		t.Run("an import of a package outside the module produces no dep fact", func(t *testing.T) {
 			dir := moduleDir(t)
 			adapter := golang.New(dir)
 
-			m, err := adapter.Model(emptyLayers(t))
+			m, err := adapter.Snapshot(emptyLayers(t))
 			require.NoError(t, err)
 
-			for _, d := range m.Depends {
+			for _, d := range m.Deps {
 				require.NotEqual(t, "fmt", d.To)
 				require.NotEqual(t, "fmt", d.From)
 			}
 		})
 
-		t.Run("a package with no imports produces no depends facts", func(t *testing.T) {
+		t.Run("a package with no imports produces no dep facts", func(t *testing.T) {
 			dir := moduleDir(t)
 			adapter := golang.New(dir)
 
-			m, err := adapter.Model(emptyLayers(t))
+			m, err := adapter.Snapshot(emptyLayers(t))
 			require.NoError(t, err)
 
-			for _, d := range m.Depends {
+			for _, d := range m.Deps {
 				require.NotEqual(t, "testmod/pkg/unmapped", d.From)
 			}
 		})
 	})
 
-	t.Run("model at ref", func(t *testing.T) {
-		t.Run("building at a ref returns the model of that ref's tree", func(t *testing.T) {
+	t.Run("snapshot at ref", func(t *testing.T) {
+		t.Run("building at a ref returns the snapshot of that ref's tree", func(t *testing.T) {
 			dir := repoDir(t)
 			adapter := golang.New(dir)
 
-			first, err := adapter.ModelAt("HEAD~1", emptyLayers(t))
+			first, err := adapter.SnapshotAt("HEAD~1", emptyLayers(t))
 			require.NoError(t, err)
 			require.NotEmpty(t, first.Modules)
-			require.Empty(t, first.Depends)
+			require.Empty(t, first.Deps)
 		})
 
 		t.Run("building defaults to the working tree when no ref is given", func(t *testing.T) {
 			dir := moduleDir(t)
 			adapter := golang.New(dir)
 
-			m, err := adapter.Model(emptyLayers(t))
+			m, err := adapter.Snapshot(emptyLayers(t))
 			require.NoError(t, err)
 			require.NotEmpty(t, m.Modules)
 		})

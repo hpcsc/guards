@@ -16,7 +16,7 @@ type Finding struct {
 	Guideline string `json:"guideline,omitempty"`
 }
 
-func NoImportUp(added []model.Depends, head model.Model, layers config.Layers) []Finding {
+func NoImportUp(added []model.Dep, head model.Snapshot, layers config.Layers) []Finding {
 	orderIndex := make(map[string]int, len(layers.Order))
 	for i, name := range layers.Order {
 		orderIndex[name] = i

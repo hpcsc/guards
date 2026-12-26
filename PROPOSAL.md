@@ -80,7 +80,7 @@ guards
 │     no-import-up   no-cycles   covered-symbol   forbid-name   require-pattern
 ├── language adapters       # build the model at a ref
 │     golang  python  elixir  typescript
-│     each builds: Model(ref) → a set of facts
+│     each builds: Snapshot(ref) → a set of facts
 └── repository              # .guards.yml + .guards/
       the layer map, the boundary globs, the extra rules, the scripts
 ```
