@@ -1,0 +1,114 @@
+{
+  "story": "Enforce naming and pattern conventions with ast-grep",
+  "story_id": "guards/US-003",
+  "tasks_file": "tasks/us-003/convention-checks/tasks.md",
+  "design_file": "tasks/us-003/convention-checks/design.yaml",
+  "tasks": [
+    {
+      "n": 1,
+      "done": false,
+      "title": "Declare convention checks in the config",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/config/layers.go:21-83",
+        "internal/config/layers_test.go:13-120"
+      ],
+      "depends_on": [],
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/layers_test.go",
+        "internal/config/load.go",
+        "internal/config/load_test.go",
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
+    },
+    {
+      "n": 2,
+      "done": false,
+      "title": "Report names that break a forbidden pattern in changed files",
+      "language": "Go",
+      "testable": true,
+      "certainty": "low",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:8-45",
+        "internal/guard/no_import_up_test.go:14-140"
+      ],
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/guard/forbid_name.go",
+        "internal/guard/forbid_name_test.go"
+      ]
+    },
+    {
+      "n": 3,
+      "done": false,
+      "title": "Report files in scope that miss a required pattern",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:8-45",
+        "internal/guard/no_import_up_test.go:14-140"
+      ],
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/guard/require_pattern.go",
+        "internal/guard/require_pattern_test.go"
+      ]
+    },
+    {
+      "n": 4,
+      "done": false,
+      "title": "Run convention checks from the CLI over changed files",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/cli/run.go:56-123",
+        "internal/cli/run_test.go:166-360"
+      ],
+      "depends_on": [
+        2,
+        3
+      ],
+      "affected_files": [
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
+    },
+    {
+      "n": 5,
+      "done": false,
+      "title": "Name the source guideline on each convention finding",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:8-14",
+        "internal/cli/run.go:90-117"
+      ],
+      "depends_on": [
+        4
+      ],
+      "affected_files": [
+        "internal/guard/no_import_up.go",
+        "internal/guard/forbid_name.go",
+        "internal/guard/require_pattern.go",
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
+    }
+  ]
+}

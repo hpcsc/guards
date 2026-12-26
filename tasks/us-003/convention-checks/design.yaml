@@ -1,0 +1,54 @@
+design: planned
+types:
+  - name: Convention
+    package: config
+    change: new
+    does: holds one convention check declared in the repository config
+    owns: [kind, pattern, scope, guideline, validity of its required data]
+    fields: [Kind, Pattern, Scope, Guideline]
+    methods: []
+  - name: Config
+    package: config
+    change: new
+    does: holds the full repository config read from .guards.yml
+    owns: [layers and convention checks together]
+    fields: [Layers, Conventions]
+    methods: []
+  - name: Finding
+    package: guard
+    change: changed
+    does: records one broken guard with its location, check name, and source guideline
+    owns: [file, line, check name, matching text, guideline]
+    fields: [File, Line, Check, FromLayer, ToLayer, Match, Guideline]
+    methods: []
+  - name: ForbidName
+    package: guard
+    change: new
+    does: runs a forbidden-name pattern over changed files and reports matches
+    owns: [matching identifiers against the configured pattern]
+    fields: [Name, Pattern, Guideline]
+    methods: [Check]
+  - name: RequirePattern
+    package: guard
+    change: new
+    does: reports files in scope that do not contain a required pattern
+    owns: [scope selection and required-pattern presence]
+    fields: [Name, Pattern, Scope, Guideline]
+    methods: [Check]
+functions:
+  - Load(dir) (Config, error)
+  - (f ForbidName) Check(files []string) ([]Finding, error)
+  - (r RequirePattern) Check(files []string) ([]Finding, error)
+words:
+  - concept: one naming or pattern rule declared in config
+    word: convention
+    not: [rule, lint]
+  - concept: the file name pattern that limits which files a convention inspects
+    word: scope
+    not: [glob, filter]
+  - concept: the text that matched a forbidden pattern
+    word: match
+    not: [hit, capture]
+  - concept: the source document a rule came from
+    word: guideline
+    not: [source, reference]
