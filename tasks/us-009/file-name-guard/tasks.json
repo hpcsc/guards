@@ -1,0 +1,111 @@
+{
+  "story": "Check that a file's name matches one of its declarations",
+  "story_id": "guards/US-009",
+  "tasks_file": "tasks/us-009/file-name-guard/tasks.md",
+  "design_file": "tasks/us-009/file-name-guard/design.yaml",
+  "tasks": [
+    {
+      "n": 1,
+      "done": false,
+      "title": "Select changed file modules from the fact diff",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:14-48",
+        "internal/guard/no_import_up_test.go:14-121"
+      ],
+      "depends_on": [],
+      "affected_files": [
+        "internal/guard/file_named_for_type.go",
+        "internal/guard/file_named_for_type_test.go"
+      ]
+    },
+    {
+      "n": 2,
+      "done": false,
+      "title": "Compare file base names against declared symbol names",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:8-48",
+        "internal/guard/no_import_up_test.go:14-121"
+      ],
+      "depends_on": [
+        1
+      ],
+      "affected_files": [
+        "internal/guard/file_named_for_type.go",
+        "internal/guard/file_named_for_type_test.go"
+      ]
+    },
+    {
+      "n": 3,
+      "done": false,
+      "title": "Apply Go test-file and subject-file naming conventions",
+      "language": "Go",
+      "testable": true,
+      "certainty": "low",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/no_import_up.go:14-48",
+        "internal/guard/no_import_up_test.go:14-121"
+      ],
+      "depends_on": [
+        2
+      ],
+      "affected_files": [
+        "internal/guard/file_named_for_type.go",
+        "internal/guard/file_named_for_type_test.go"
+      ]
+    },
+    {
+      "n": 4,
+      "done": false,
+      "title": "Register and render the opt-in guard in the CLI",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/config/layers.go:30-55",
+        "internal/cli/run.go:54-56",
+        "internal/cli/run.go:126-140",
+        "internal/cli/run_test.go:115-165"
+      ],
+      "depends_on": [
+        3
+      ],
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/load.go",
+        "internal/config/layers_test.go",
+        "internal/config/load_test.go",
+        "internal/cli/run.go",
+        "internal/cli/run_test.go"
+      ]
+    },
+    {
+      "n": 5,
+      "done": false,
+      "title": "Verify behavior over a git diff range",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/cli/run_test.go:230-320",
+        "internal/adapter/golang/adapter_test.go:169-225"
+      ],
+      "depends_on": [
+        4
+      ],
+      "affected_files": [
+        "internal/cli/run_test.go"
+      ]
+    }
+  ]
+}

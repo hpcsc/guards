@@ -1,0 +1,55 @@
+design: planned
+types:
+  - name: Declaration
+    package: model
+    change: new
+    does: records one declares(module, symbol) fact for a type or function declared in a file
+    owns: [file module identity, declared symbol name, source file, declaration line]
+    fields: [Module, Symbol, File, Line]
+    methods: []
+  - name: Diff
+    package: model
+    change: new
+    does: holds the facts added and removed between a base and a head snapshot
+    owns: [added depends, added declarations, removed declarations]
+    fields: [AddedDeps, AddedDeclarations, RemovedDeclarations]
+    methods: []
+  - name: Snapshot
+    package: model
+    change: changed
+    does: holds module, dependency, and declaration facts and computes set differences between two snapshots
+    owns: [Modules, Deps, Declarations, AddedDeps, AddedDeclarations, RemovedDeclarations, ChangedDeclarationModules]
+    fields: [Modules, Deps, Declarations]
+    methods: [AddedDeps, AddedDeclarations, RemovedDeclarations, ChangedDeclarationModules]
+  - name: Guard
+    package: core
+    change: changed
+    does: evaluates a check against a fact diff with the head snapshot as context
+    owns: [the fact diff and head snapshot handed to each guard]
+    fields: []
+    methods: []
+  - name: Runner
+    package: core
+    change: changed
+    does: builds the base and head snapshots, computes the fact diff, and dispatches every guard
+    owns: [snapshot acquisition, diff computation, guard dispatch]
+    fields: [adapter, guards]
+    methods: [Run]
+functions:
+  - (head Snapshot) AddedDeps(base Snapshot) []Dep
+  - (head Snapshot) AddedDeclarations(base Snapshot) []Declaration
+  - (base Snapshot) RemovedDeclarations(head Snapshot) []Declaration
+  - (head Snapshot) ChangedDeclarationModules(base Snapshot) []string
+  - NoImportUp(diff model.Diff, head model.Snapshot, layers config.Layers) []guard.Finding
+  - snapshotAt(dir string, layers config.Layers) (model.Snapshot, error)
+  - declarations(pkg *packages.Package, dir string) []model.Declaration
+words:
+  - concept: a fact that a file declares a type or function
+    word: declaration
+    not: [symbol fact, def]
+  - concept: the file-scoped identity a declaration fact belongs to
+    word: file module
+    not: [file id, unit]
+  - concept: the facts added and removed between two snapshots
+    word: fact diff
+    not: [delta, patch]

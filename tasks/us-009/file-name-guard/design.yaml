@@ -1,0 +1,32 @@
+design: planned
+types:
+  - name: Settings
+    package: config
+    change: changed
+    does: carries the optional list of enabled built-in checks from .guards.yml
+    owns: [layers, conventions, and the names of enabled built-in guards]
+    fields: [Layers, Conventions, Checks]
+    methods: []
+  - name: FileNamedForType
+    package: guard
+    change: new
+    does: reports file modules whose name matches none of their declared symbols
+    owns: [file base name extraction, case-insensitive symbol matching, Go test-file and subject-file conventions]
+    fields: [Name, Guideline]
+    methods: [Check]
+functions:
+  - (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, layers config.Layers) []Finding
+  - formatFinding(f Finding) string
+words:
+  - concept: the file name a declaration must match, without its extension and with Go's test suffix stripped
+    word: base name
+    not: [stem, file key]
+  - concept: the non-test Go file that a test file tests
+    word: subject file
+    not: [source file, sibling]
+  - concept: the declaration that gives a Go file its name
+    word: primary type
+    not: [main type, namesake]
+  - concept: the built-in checks a repository opts into in .guards.yml
+    word: checks
+    not: [enabled guards, allowlist]
