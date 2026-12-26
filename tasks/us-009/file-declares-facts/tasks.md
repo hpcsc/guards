@@ -140,9 +140,9 @@ This change gives the model a `declares` fact for every Go declaration keyed to 
 **Behavior:** The Go adapter snapshot includes one declaration fact per declared type or function, keyed to a file module that identifies its file.
 
 **Acceptance Criteria:**
-- [ ] Every declared symbol appears in the snapshot's declaration facts with its file module and source position
-- [ ] Two files in one package produce distinct file modules for their declarations
-- [ ] Existing package modules and dependency facts remain unchanged
+- [x] Every declared symbol appears in the snapshot's declaration facts with its file module and source position
+- [x] Two files in one package produce distinct file modules for their declarations
+- [x] Existing package modules and dependency facts remain unchanged
 
 **Affected Files/Modules:**
 - `internal/adapter/golang/adapter.go` — populate declaration facts on the snapshot

@@ -90,7 +90,7 @@
     },
     {
       "n": 5,
-      "done": false,
+      "done": true,
       "title": "Emit per-file declaration facts from the Go adapter",
       "language": "Go",
       "testable": true,

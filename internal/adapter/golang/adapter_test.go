@@ -201,6 +201,40 @@ func TestAdapter(t *testing.T) {
 			}
 			require.Equal(t, 1, count)
 		})
+
+		t.Run("two files in one package produce distinct file modules", func(t *testing.T) {
+			adapter := golang.New(moduleDir(t))
+
+			m, err := adapter.Snapshot(emptyLayers(t))
+			require.NoError(t, err)
+
+			moduleFor := func(symbol string) string {
+				for _, d := range m.Declarations {
+					if d.Symbol == symbol {
+						return d.Module
+					}
+				}
+				return ""
+			}
+			require.Equal(t, "testmod/pkg/a/a.go", moduleFor("A"))
+			require.Equal(t, "testmod/pkg/a/other.go", moduleFor("Other"))
+			require.NotEqual(t, moduleFor("A"), moduleFor("Other"))
+		})
+
+		t.Run("declaration file modules do not collide with package module ids", func(t *testing.T) {
+			adapter := golang.New(moduleDir(t))
+
+			m, err := adapter.Snapshot(emptyLayers(t))
+			require.NoError(t, err)
+
+			packageIDs := make(map[string]bool)
+			for _, mod := range m.Modules {
+				packageIDs[mod.ID] = true
+			}
+			for _, d := range m.Declarations {
+				require.False(t, packageIDs[d.Module], "declaration file module %q collides with a package module id", d.Module)
+			}
+		})
 	})
 
 	t.Run("snapshot at ref", func(t *testing.T) {
