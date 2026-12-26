@@ -136,8 +136,8 @@
 **Behavior:** A convention finding names the guideline the rule came from, and the reported output includes that guideline.
 
 **Acceptance Criteria:**
-- [ ] A convention finding carries the guideline declared on its check
-- [ ] The JSON and text output include the guideline for a convention finding
+- [x] A convention finding carries the guideline declared on its check
+- [x] The JSON and text output include the guideline for a convention finding
 
 **Affected Files/Modules:**
 - `internal/guard/no_import_up.go` — extend the finding shape to carry a guideline

@@ -89,7 +89,7 @@
     },
     {
       "n": 5,
-      "done": false,
+      "done": true,
       "title": "Name the source guideline on each convention finding",
       "language": "Go",
       "testable": true,

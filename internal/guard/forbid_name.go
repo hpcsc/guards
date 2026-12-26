@@ -28,6 +28,7 @@ func (f ForbidName) Check(files []string) ([]Finding, error) {
 				continue
 			}
 			match.Check = f.Name
+			match.Guideline = f.Guideline
 			findings = append(findings, match)
 		}
 	}

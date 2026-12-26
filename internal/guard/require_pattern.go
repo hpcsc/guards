@@ -28,9 +28,10 @@ func (r RequirePattern) Check(files []string) ([]Finding, error) {
 		}
 		if len(matches) == 0 {
 			findings = append(findings, Finding{
-				File:    file,
-				Check:   r.Name,
-				Pattern: r.Pattern,
+				File:      file,
+				Check:     r.Name,
+				Pattern:   r.Pattern,
+				Guideline: r.Guideline,
 			})
 		}
 	}

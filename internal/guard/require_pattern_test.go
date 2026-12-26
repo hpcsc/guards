@@ -33,6 +33,24 @@ func TestRequirePattern(t *testing.T) {
 			}}, findings)
 		})
 
+		t.Run("carries the guideline declared on the check", func(t *testing.T) {
+			dir := t.TempDir()
+			file := filepath.Join(dir, "a_test.go")
+			require.NoError(t, os.WriteFile(file, []byte("package p\n"), 0o644))
+
+			check := guard.RequirePattern{
+				Name:      "unit-build-tag",
+				Pattern:   "//go:build unit",
+				Scope:     "*_test.go",
+				Guideline: "go/testing-patterns.md",
+			}
+
+			findings, err := check.Check([]string{file})
+			require.NoError(t, err)
+			require.Len(t, findings, 1)
+			require.Equal(t, "go/testing-patterns.md", findings[0].Guideline)
+		})
+
 		t.Run("reports no finding when a file in scope contains the required pattern", func(t *testing.T) {
 			dir := t.TempDir()
 			file := filepath.Join(dir, "a_test.go")

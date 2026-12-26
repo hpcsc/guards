@@ -144,14 +144,19 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 }
 
 func formatFinding(f guard.Finding) string {
+	var text string
 	switch {
 	case f.Match != "":
-		return fmt.Sprintf("%s: %s:%d: %s", f.Check, f.File, f.Line, f.Match)
+		text = fmt.Sprintf("%s: %s:%d: %s", f.Check, f.File, f.Line, f.Match)
 	case f.Pattern != "":
-		return fmt.Sprintf("%s: %s: missing %s", f.Check, f.File, f.Pattern)
+		text = fmt.Sprintf("%s: %s: missing %s", f.Check, f.File, f.Pattern)
 	default:
 		return fmt.Sprintf("%s: %s:%d: %s imports %s (up)", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
 	}
+	if f.Guideline != "" {
+		text += fmt.Sprintf(" (%s)", f.Guideline)
+	}
+	return text
 }
 
 func changedFiles(wd, base, head string, headIsWorkingTree, all bool) ([]string, error) {

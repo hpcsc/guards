@@ -650,9 +650,11 @@ conventions:
 			require.Equal(t, "no-should", parsed[0]["check"])
 			require.Equal(t, "internal/new_test.go", parsed[0]["file"])
 			require.Equal(t, "shouldDo", parsed[0]["match"])
+			require.Equal(t, "naming.md §4", parsed[0]["guideline"])
 			require.Equal(t, "unit-build-tag", parsed[1]["check"])
 			require.Equal(t, "internal/new_test.go", parsed[1]["file"])
 			require.Equal(t, "//go:build unit", parsed[1]["pattern"])
+			require.Equal(t, "go/testing-patterns.md", parsed[1]["guideline"])
 		})
 
 		t.Run("a range with no convention-breaking changes reports no convention finding", func(t *testing.T) {
@@ -710,8 +712,8 @@ conventions:
 
 			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
 			require.NoError(t, err)
-			require.Contains(t, stdout.String(), "no-should: internal/new_test.go:3: shouldDo\n")
-			require.Contains(t, stdout.String(), "unit-build-tag: internal/new_test.go: missing //go:build unit\n")
+			require.Contains(t, stdout.String(), "no-should: internal/new_test.go:3: shouldDo (naming.md §4)\n")
+			require.Contains(t, stdout.String(), "unit-build-tag: internal/new_test.go: missing //go:build unit (go/testing-patterns.md)\n")
 		})
 
 		t.Run("a positional range runs convention checks over its changed files", func(t *testing.T) {
