@@ -68,7 +68,7 @@
     },
     {
       "n": 4,
-      "done": false,
+      "done": true,
       "title": "Run convention checks from the CLI over changed files",
       "language": "Go",
       "testable": true,

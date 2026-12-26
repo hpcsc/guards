@@ -109,9 +109,9 @@
 **Behavior:** A run evaluates configured convention checks against the changed files of the selected range and reports their findings alongside the existing guard findings.
 
 **Acceptance Criteria:**
-- [ ] Convention checks inspect only changed files for the selected range, not the whole tree
-- [ ] A run over a range with a changed file that breaks a convention check reports the finding
-- [ ] A run over a range with no convention-breaking changes reports no convention finding
+- [x] Convention checks inspect only changed files for the selected range, not the whole tree
+- [x] A run over a range with a changed file that breaks a convention check reports the finding
+- [x] A run over a range with no convention-breaking changes reports no convention finding
 
 **Affected Files/Modules:**
 - `internal/cli/run.go` — resolve changed files for the range and run convention checks

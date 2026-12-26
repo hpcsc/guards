@@ -1,10 +1,12 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/hpcsc/guards/internal/adapter/golang"
@@ -68,8 +70,9 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	ruleName := cmd.String("rule")
 	var guards []core.Guard
-	if ruleName := cmd.String("rule"); ruleName != "" {
+	if ruleName != "" {
 		g, ok := guardsByName[ruleName]
 		if !ok {
 			return fmt.Errorf("unknown guard %q", ruleName)
@@ -87,6 +90,35 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
+	if ruleName == "" {
+		files, err := changedFiles(wd, base, head, headIsWorkingTree, cmd.Bool("all"))
+		if err != nil {
+			return err
+		}
+		for _, c := range cfg.Conventions {
+			var conventionFindings []guard.Finding
+			switch c.Kind {
+			case "forbid-name":
+				conventionFindings, err = (guard.ForbidName{
+					Name:      c.Name,
+					Pattern:   c.Pattern,
+					Guideline: c.Guideline,
+				}).Check(files)
+			case "require-pattern":
+				conventionFindings, err = (guard.RequirePattern{
+					Name:      c.Name,
+					Pattern:   c.Pattern,
+					Scope:     c.Scope,
+					Guideline: c.Guideline,
+				}).Check(files)
+			}
+			if err != nil {
+				return err
+			}
+			findings = append(findings, conventionFindings...)
+		}
+	}
+
 	out := cmd.Root().Writer
 
 	if cmd.Bool("json") {
@@ -100,7 +132,7 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 		fmt.Fprintf(out, "%s\n", data)
 	} else {
 		for _, f := range findings {
-			fmt.Fprintf(out, "%s: %s:%d: %s imports %s (up)\n", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
+			fmt.Fprintf(out, "%s\n", formatFinding(f))
 		}
 	}
 
@@ -109,4 +141,46 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	return nil
+}
+
+func formatFinding(f guard.Finding) string {
+	switch {
+	case f.Match != "":
+		return fmt.Sprintf("%s: %s:%d: %s", f.Check, f.File, f.Line, f.Match)
+	case f.Pattern != "":
+		return fmt.Sprintf("%s: %s: missing %s", f.Check, f.File, f.Pattern)
+	default:
+		return fmt.Sprintf("%s: %s:%d: %s imports %s (up)", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
+	}
+}
+
+func changedFiles(wd, base, head string, headIsWorkingTree, all bool) ([]string, error) {
+	var args []string
+	if all {
+		args = []string{"ls-files", "-z"}
+	} else {
+		args = []string{"diff", "--name-only", "--diff-filter=ACMR", "-z"}
+		if headIsWorkingTree {
+			args = append(args, base)
+		} else {
+			args = append(args, base+".."+head)
+		}
+	}
+	cmd := exec.Command("git", args...)
+	cmd.Dir = wd
+	out, err := cmd.Output()
+	if err != nil {
+		if exitErr, ok := err.(*exec.ExitError); ok {
+			return nil, fmt.Errorf("list changed files: %s", exitErr.Stderr)
+		}
+		return nil, fmt.Errorf("list changed files: %w", err)
+	}
+	parts := bytes.Split(out, []byte{0})
+	files := make([]string, 0, len(parts))
+	for _, part := range parts {
+		if len(part) > 0 {
+			files = append(files, string(part))
+		}
+	}
+	return files, nil
 }
