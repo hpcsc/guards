@@ -20,7 +20,7 @@ func (r RequirePattern) Check(ctx context.Context, source Source) ([]Finding, er
 		if !strings.HasSuffix(file, ".go") {
 			continue
 		}
-		ok, err := matchScope(r.Scope, file)
+		ok, err := r.matchScope(file)
 		if err != nil {
 			return nil, fmt.Errorf("match scope %q: %w", r.Scope, err)
 		}
@@ -55,9 +55,9 @@ func (r RequirePattern) Check(ctx context.Context, source Source) ([]Finding, er
 	return findings, nil
 }
 
-func matchScope(scope, file string) (bool, error) {
-	if strings.Contains(scope, "/") {
-		return filepath.Match(scope, filepath.ToSlash(file))
+func (r RequirePattern) matchScope(file string) (bool, error) {
+	if strings.Contains(r.Scope, "/") {
+		return filepath.Match(r.Scope, filepath.ToSlash(file))
 	}
-	return filepath.Match(scope, filepath.Base(file))
+	return filepath.Match(r.Scope, filepath.Base(file))
 }
