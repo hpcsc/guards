@@ -13,7 +13,7 @@ type Adapter interface {
 	SnapshotAt(ref string, layers config.Layers) (model.Snapshot, error)
 }
 
-type Guard func(added []model.Dep, head model.Snapshot, layers config.Layers) []guard.Finding
+type Guard func(diff model.Diff, head model.Snapshot, layers config.Layers) []guard.Finding
 
 type Runner struct {
 	adapter Adapter
@@ -39,20 +39,27 @@ func (r *Runner) Run(base string, head string, headIsWorkingTree bool, all bool,
 		return nil, fmt.Errorf("build snapshot at %s: %w", head, err)
 	}
 
-	var added []model.Dep
+	var diff model.Diff
 	if all {
-		added = headSnapshot.Deps
+		diff = model.Diff{
+			AddedDeps:         headSnapshot.Deps,
+			AddedDeclarations: headSnapshot.Declarations,
+		}
 	} else {
 		baseSnapshot, err := r.adapter.SnapshotAt(base, layers)
 		if err != nil {
 			return nil, fmt.Errorf("build snapshot at %s: %w", base, err)
 		}
-		added = headSnapshot.AddedDeps(baseSnapshot)
+		diff = model.Diff{
+			AddedDeps:           headSnapshot.AddedDeps(baseSnapshot),
+			AddedDeclarations:   headSnapshot.AddedDeclarations(baseSnapshot),
+			RemovedDeclarations: baseSnapshot.RemovedDeclarations(headSnapshot),
+		}
 	}
 
 	var findings []guard.Finding
 	for _, g := range r.guards {
-		findings = append(findings, g(added, headSnapshot, layers)...)
+		findings = append(findings, g(diff, headSnapshot, layers)...)
 	}
 	return findings, nil
 }

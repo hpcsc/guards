@@ -32,7 +32,7 @@ func TestNoImportUp(t *testing.T) {
 			},
 		}
 
-		findings := guard.NoImportUp(added, head, threeLayers)
+		findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 		require.Len(t, findings, 1)
 	})
 
@@ -47,7 +47,7 @@ func TestNoImportUp(t *testing.T) {
 			},
 		}
 
-		findings := guard.NoImportUp(added, head, threeLayers)
+		findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 		require.Empty(t, findings)
 	})
 
@@ -62,7 +62,7 @@ func TestNoImportUp(t *testing.T) {
 			},
 		}
 
-		findings := guard.NoImportUp(added, head, threeLayers)
+		findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 		require.Empty(t, findings)
 	})
 
@@ -77,7 +77,7 @@ func TestNoImportUp(t *testing.T) {
 			},
 		}
 
-		findings := guard.NoImportUp(added, head, threeLayers)
+		findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 		require.Empty(t, findings)
 	})
 
@@ -92,8 +92,47 @@ func TestNoImportUp(t *testing.T) {
 			},
 		}
 
-		findings := guard.NoImportUp(added, head, threeLayers)
+		findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 		require.Empty(t, findings)
+	})
+
+	t.Run("multiple added depends produce one finding each", func(t *testing.T) {
+		diff := model.Diff{AddedDeps: []model.Dep{
+			{From: "testmod/internal/config", To: "testmod/internal/cli", SourceFile: "internal/config/load.go", SourceLine: 5},
+			{From: "testmod/internal/model", To: "testmod/internal/guard", SourceFile: "internal/model/model.go", SourceLine: 9},
+		}}
+		head := model.Snapshot{
+			Modules: []model.Module{
+				{ID: "testmod/internal/config", Layer: "foundation"},
+				{ID: "testmod/internal/model", Layer: "foundation"},
+				{ID: "testmod/internal/cli", Layer: "cli"},
+				{ID: "testmod/internal/guard", Layer: "core"},
+			},
+		}
+
+		findings := guard.NoImportUp(diff, head, threeLayers)
+		require.Len(t, findings, 2)
+		require.Equal(t, "internal/config/load.go", findings[0].File)
+		require.Equal(t, "internal/model/model.go", findings[1].File)
+	})
+
+	t.Run("declaration facts produce no findings", func(t *testing.T) {
+		diff := model.Diff{
+			AddedDeclarations: []model.Declaration{
+				{Module: "testmod/internal/config/load.go", Symbol: "Load", File: "internal/config/load.go", Line: 3},
+			},
+			RemovedDeclarations: []model.Declaration{
+				{Module: "testmod/internal/cli/run.go", Symbol: "Run", File: "internal/cli/run.go", Line: 8},
+			},
+		}
+		head := model.Snapshot{
+			Modules: []model.Module{
+				{ID: "testmod/internal/config", Layer: "foundation"},
+				{ID: "testmod/internal/cli", Layer: "cli"},
+			},
+		}
+
+		require.Empty(t, guard.NoImportUp(diff, head, threeLayers))
 	})
 
 	t.Run("findings", func(t *testing.T) {
@@ -108,7 +147,7 @@ func TestNoImportUp(t *testing.T) {
 				},
 			}
 
-			findings := guard.NoImportUp(added, head, threeLayers)
+			findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, threeLayers)
 			require.Len(t, findings, 1)
 			f := findings[0]
 			require.Equal(t, "internal/config/load.go", f.File)

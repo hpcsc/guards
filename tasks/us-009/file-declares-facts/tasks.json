@@ -44,7 +44,7 @@
     },
     {
       "n": 3,
-      "done": false,
+      "done": true,
       "title": "Hand fact diffs to guards in the core runner",
       "language": "Go",
       "testable": true,

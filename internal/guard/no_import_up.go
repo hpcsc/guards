@@ -16,7 +16,7 @@ type Finding struct {
 	Guideline string `json:"guideline,omitempty"`
 }
 
-func NoImportUp(added []model.Dep, head model.Snapshot, layers config.Layers) []Finding {
+func NoImportUp(diff model.Diff, head model.Snapshot, layers config.Layers) []Finding {
 	orderIndex := make(map[string]int, len(layers.Order))
 	for i, name := range layers.Order {
 		orderIndex[name] = i
@@ -28,7 +28,7 @@ func NoImportUp(added []model.Dep, head model.Snapshot, layers config.Layers) []
 	}
 
 	var findings []Finding
-	for _, d := range added {
+	for _, d := range diff.AddedDeps {
 		fromLayer := layerOf[d.From]
 		toLayer := layerOf[d.To]
 		if fromLayer == "" || toLayer == "" {

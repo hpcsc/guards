@@ -150,7 +150,7 @@ func TestRunGuards(t *testing.T) {
 				},
 			}
 
-			findings := guard.NoImportUp(added, head, layers)
+			findings := guard.NoImportUp(model.Diff{AddedDeps: added}, head, layers)
 			require.Len(t, findings, 1)
 			require.Equal(t, "no-import-up", findings[0].Check)
 			require.Equal(t, "internal/x/x.go", findings[0].File)

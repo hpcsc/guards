@@ -80,9 +80,9 @@ This change gives the model a `declares` fact for every Go declaration keyed to 
 **Behavior:** Each guard receives the added and removed facts from the selected range together with the head snapshot, and the existing layer check keeps its behavior.
 
 **Acceptance Criteria:**
-- [ ] A guard receives added dependencies, added declarations, and removed declarations computed from base and head
-- [ ] In whole-tree mode a guard receives all head dependencies and declarations as added
-- [ ] The `no-import-up` guard continues to report added layer violations and nothing else
+- [x] A guard receives added dependencies, added declarations, and removed declarations computed from base and head
+- [x] In whole-tree mode a guard receives all head dependencies and declarations as added
+- [x] The `no-import-up` guard continues to report added layer violations and nothing else
 
 **Affected Files/Modules:**
 - `internal/core/runner.go` — widen the guard contract and compute the fact diff in `Runner.Run`

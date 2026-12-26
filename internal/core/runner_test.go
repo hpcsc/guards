@@ -39,14 +39,14 @@ var layers = config.Layers{
 	Map:   map[string][]string{"cli": {"cmd/"}, "foundation": {"internal/"}},
 }
 
-func alwaysFinding(added []model.Dep, _ model.Snapshot, _ config.Layers) []guard.Finding {
-	if len(added) == 0 {
+func alwaysFinding(diff model.Diff, _ model.Snapshot, _ config.Layers) []guard.Finding {
+	if len(diff.AddedDeps) == 0 {
 		return nil
 	}
 	return []guard.Finding{{Check: "always", File: "x.go", Line: 1}}
 }
 
-func neverFinding(_ []model.Dep, _ model.Snapshot, _ config.Layers) []guard.Finding {
+func neverFinding(_ model.Diff, _ model.Snapshot, _ config.Layers) []guard.Finding {
 	return nil
 }
 
@@ -89,6 +89,77 @@ func TestRunner(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, findings, 1)
 			require.Equal(t, "always", findings[0].Check)
+		})
+
+		t.Run("a guard receives added and removed facts computed from base and head", func(t *testing.T) {
+			sharedDep := model.Dep{From: "testmod/internal/a", To: "testmod/cmd/b"}
+			addedDep := model.Dep{From: "testmod/internal/x", To: "testmod/cli/y"}
+			sharedDecl := model.Declaration{Module: "testmod/internal/shared.go", Symbol: "Shared", File: "internal/shared.go", Line: 2}
+			addedDecl := model.Declaration{Module: "testmod/internal/added.go", Symbol: "Added", File: "internal/added.go", Line: 4}
+			removedDecl := model.Declaration{Module: "testmod/internal/removed.go", Symbol: "Removed", File: "internal/removed.go", Line: 6}
+
+			baseSnapshot := model.Snapshot{
+				Deps:         []model.Dep{sharedDep},
+				Declarations: []model.Declaration{sharedDecl, removedDecl},
+			}
+			headSnapshot := model.Snapshot{
+				Deps:         []model.Dep{sharedDep, addedDep},
+				Declarations: []model.Declaration{sharedDecl, addedDecl},
+				Modules: []model.Module{
+					{ID: "testmod/internal/a", Layer: "foundation"},
+					{ID: "testmod/internal/x", Layer: "foundation"},
+					{ID: "testmod/cli/y", Layer: "cli"},
+				},
+			}
+			adapter := &stubAdapter{
+				baseSnapshot: baseSnapshot,
+				headSnapshot: headSnapshot,
+			}
+
+			var gotDiff model.Diff
+			var gotHead model.Snapshot
+			capture := func(diff model.Diff, head model.Snapshot, _ config.Layers) []guard.Finding {
+				gotDiff = diff
+				gotHead = head
+				return nil
+			}
+
+			runner := core.NewRunner(adapter, capture)
+			_, err := runner.Run("base", "head", false, false, layers)
+			require.NoError(t, err)
+			require.Equal(t, model.Diff{
+				AddedDeps:           []model.Dep{addedDep},
+				AddedDeclarations:   []model.Declaration{addedDecl},
+				RemovedDeclarations: []model.Declaration{removedDecl},
+			}, gotDiff)
+			require.Equal(t, headSnapshot, gotHead)
+		})
+
+		t.Run("all mode feeds every head depend and declaration to the guard as added", func(t *testing.T) {
+			dep := model.Dep{From: "testmod/internal/a", To: "testmod/cmd/b"}
+			decl := model.Declaration{Module: "testmod/internal/a.go", Symbol: "A", File: "internal/a.go", Line: 3}
+			headSnapshot := model.Snapshot{
+				Deps:         []model.Dep{dep},
+				Declarations: []model.Declaration{decl},
+			}
+			adapter := &stubAdapter{
+				baseSnapshot: model.Snapshot{Deps: []model.Dep{dep}, Declarations: []model.Declaration{decl}},
+				headSnapshot: headSnapshot,
+			}
+
+			var gotDiff model.Diff
+			capture := func(diff model.Diff, _ model.Snapshot, _ config.Layers) []guard.Finding {
+				gotDiff = diff
+				return nil
+			}
+
+			runner := core.NewRunner(adapter, capture)
+			_, err := runner.Run("base", "head", false, true, layers)
+			require.NoError(t, err)
+			require.Equal(t, model.Diff{
+				AddedDeps:         []model.Dep{dep},
+				AddedDeclarations: []model.Declaration{decl},
+			}, gotDiff)
 		})
 
 		t.Run("a new depend not in base reaches the guard", func(t *testing.T) {
