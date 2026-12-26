@@ -27,6 +27,9 @@ jobs:
       - name: Run Unit Test
         run: task test:unit
 
+      - name: Validate layer rules against itself
+        run: go build -o /tmp/guards ./cmd/guards && /tmp/guards --all --exit-code
+
       - name: Run vulnerabilities check
         run: task test:vulnerabilities
 

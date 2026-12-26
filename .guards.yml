@@ -2,5 +2,5 @@ layers:
   order: [cli, core, foundation]
   map:
     cli:        ["cmd/", "internal/cli/"]
-    core:       ["internal/adapter/", "internal/guard/"]
+    core:       ["internal/adapter/", "internal/core/", "internal/guard/"]
     foundation: ["internal/config/", "internal/model/"]

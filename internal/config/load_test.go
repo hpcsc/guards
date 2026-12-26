@@ -39,7 +39,7 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, []string{"cli", "core", "foundation"}, layers.Order)
 		require.Equal(t, map[string][]string{
 			"cli":        {"cmd/", "internal/cli/"},
-			"core":       {"internal/adapter/", "internal/guard/"},
+			"core":       {"internal/adapter/", "internal/core/", "internal/guard/"},
 			"foundation": {"internal/config/", "internal/model/"},
 		}, layers.Map)
 	})
