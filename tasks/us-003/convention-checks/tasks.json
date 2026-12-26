@@ -28,7 +28,7 @@
     },
     {
       "n": 2,
-      "done": false,
+      "done": true,
       "title": "Report names that break a forbidden pattern in changed files",
       "language": "Go",
       "testable": true,

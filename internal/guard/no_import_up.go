@@ -9,8 +9,10 @@ type Finding struct {
 	File      string `json:"file"`
 	Line      int    `json:"line"`
 	Check     string `json:"check"`
-	FromLayer string `json:"from_layer"`
-	ToLayer   string `json:"to_layer"`
+	FromLayer string `json:"from_layer,omitempty"`
+	ToLayer   string `json:"to_layer,omitempty"`
+	Match     string `json:"match,omitempty"`
+	Guideline string `json:"guideline,omitempty"`
 }
 
 func NoImportUp(added []model.Depends, head model.Model, layers config.Layers) []Finding {

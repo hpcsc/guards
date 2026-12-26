@@ -54,9 +54,9 @@
 **Behavior:** Running a `forbid-name` convention check over a changed file reports a finding for each identifier that matches the forbidden pattern.
 
 **Acceptance Criteria:**
-- [ ] A changed file containing an identifier that matches the pattern produces a finding with the file, line, check name, and matching text
-- [ ] A changed file with no matching identifier produces no finding
-- [ ] A pattern that forbids names beginning with `should`, `may`, or `might` catches an identifier that begins with one of those words
+- [x] A changed file containing an identifier that matches the pattern produces a finding with the file, line, check name, and matching text
+- [x] A changed file with no matching identifier produces no finding
+- [x] A pattern that forbids names beginning with `should`, `may`, or `might` catches an identifier that begins with one of those words
 
 **Affected Files/Modules:**
 - `internal/guard/forbid_name.go` — the `forbid-name` convention check
