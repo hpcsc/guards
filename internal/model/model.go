@@ -12,9 +12,17 @@ type Dep struct {
 	SourceLine int
 }
 
+type Declaration struct {
+	Module string
+	Symbol string
+	File   string
+	Line   int
+}
+
 type Snapshot struct {
-	Modules []Module
-	Deps    []Dep
+	Modules      []Module
+	Deps         []Dep
+	Declarations []Declaration
 }
 
 func (head Snapshot) AddedDeps(base Snapshot) []Dep {

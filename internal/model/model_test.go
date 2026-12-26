@@ -52,6 +52,35 @@ func TestSnapshot(t *testing.T) {
 			require.Equal(t, "pkg/a", d.From)
 			require.Equal(t, "pkg/b", d.To)
 		})
+
+		t.Run("a declaration fact records its file module, symbol, source file, and line", func(t *testing.T) {
+			s := model.Snapshot{
+				Declarations: []model.Declaration{
+					{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3},
+				},
+			}
+
+			d := s.Declarations[0]
+			require.Equal(t, "testmod/pkg/a/a.go", d.Module)
+			require.Equal(t, "A", d.Symbol)
+			require.Equal(t, "pkg/a/a.go", d.File)
+			require.Equal(t, 3, d.Line)
+		})
+
+		t.Run("multiple declarations for one file module coexist in a snapshot", func(t *testing.T) {
+			first := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
+			second := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "DoA", File: "pkg/a/a.go", Line: 7}
+			s := model.Snapshot{Declarations: []model.Declaration{first, second}}
+
+			require.Equal(t, []model.Declaration{first, second}, s.Declarations)
+		})
+
+		t.Run("a snapshot with no declarations still computes dependency diffs", func(t *testing.T) {
+			dep := model.Dep{From: "pkg/a", To: "pkg/b", SourceFile: "pkg/a/a.go", SourceLine: 2}
+			head := model.Snapshot{Deps: []model.Dep{dep}}
+
+			require.Equal(t, []model.Dep{dep}, head.AddedDeps(model.Snapshot{}))
+		})
 	})
 
 	t.Run("AddedDeps", func(t *testing.T) {

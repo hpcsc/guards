@@ -6,7 +6,7 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Record declared symbols as facts in the model",
       "language": "Go",
       "testable": true,

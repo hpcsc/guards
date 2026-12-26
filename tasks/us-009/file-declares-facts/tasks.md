@@ -25,9 +25,9 @@ This change gives the model a `declares` fact for every Go declaration keyed to 
 **Behavior:** A snapshot records which symbols each file module declares, alongside its module and dependency facts.
 
 **Acceptance Criteria:**
-- [ ] A declaration fact records the file module, the declared symbol name, the source file, and the line
-- [ ] Multiple declarations for one file module coexist in a snapshot
-- [ ] A snapshot with no declarations remains valid for existing dependency checks
+- [x] A declaration fact records the file module, the declared symbol name, the source file, and the line
+- [x] Multiple declarations for one file module coexist in a snapshot
+- [x] A snapshot with no declarations remains valid for existing dependency checks
 
 **Affected Files/Modules:**
 - `internal/model/model.go` — add the declaration fact type and field on `Snapshot`
