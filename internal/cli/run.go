@@ -165,22 +165,17 @@ func runConventions(ctx context.Context, wd, base, head string, headIsWorkingTre
 	source := guard.Source{Dir: sourceDir, Files: files}
 	var findings []guard.Finding
 	for _, c := range conventions {
-		var conventionFindings []guard.Finding
-		switch c.Kind {
-		case "forbid-name":
-			conventionFindings, err = (guard.ForbidName{
-				Name:      c.Name,
-				Pattern:   c.Pattern,
-				Guideline: c.Guideline,
-			}).Check(ctx, source)
-		case "require-pattern":
-			conventionFindings, err = (guard.RequirePattern{
-				Name:      c.Name,
-				Pattern:   c.Pattern,
-				Scope:     c.Scope,
-				Guideline: c.Guideline,
-			}).Check(ctx, source)
+		checker, err := guard.NewConventionChecker(guard.ConventionConfig{
+			Kind:      c.Kind,
+			Name:      c.Name,
+			Pattern:   c.Pattern,
+			Scope:     c.Scope,
+			Guideline: c.Guideline,
+		})
+		if err != nil {
+			return nil, err
 		}
+		conventionFindings, err := checker.Check(ctx, source)
 		if err != nil {
 			return nil, err
 		}

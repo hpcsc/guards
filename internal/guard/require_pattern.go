@@ -7,6 +7,8 @@ import (
 	"strings"
 )
 
+var _ ConventionChecker = RequirePattern{}
+
 type RequirePattern struct {
 	Name      string
 	Pattern   string

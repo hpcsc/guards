@@ -6,6 +6,8 @@ import (
 	"regexp"
 )
 
+var _ ConventionChecker = ForbidName{}
+
 type ForbidName struct {
 	Name      string
 	Pattern   string
