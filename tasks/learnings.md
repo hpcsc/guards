@@ -27,3 +27,17 @@
 - Observed: task 1 — us-001-run-options
 - Learning: A test that unmarshals JSON output into the same struct that produced it cannot catch wire-format changes. Assert against map[string]any or a locally-declared struct with its own tags.
 - Apply when: adding or testing a JSON output endpoint where the output type has json struct tags
+
+## ast-grep-subprocess-streams-and-batches
+- Type: convention
+- Recorded: 2026-12-26
+- Observed: task 3 — us-003-convention-checks
+- Learning: Run ast-grep as one invocation over the whole file list with --json=stream and a json.Decoder, never one process per file or buffered --json output: buffered output allocates every matched identifier (40MB JSON / ~140MB heap on a single 839KB generated file), and a process per file scales as conventions × files.
+- Apply when: adding or changing a guard that shells out to ast-grep, or any external process whose output must not be buffered whole
+
+## convention-checks-read-the-head-revision-not-the-working-tree
+- Type: convention
+- Recorded: 2026-12-26
+- Observed: task 4 — us-003-convention-checks
+- Learning: Convention checks (and anything running over 'changed files for a range') must read file contents at the range's head revision, not the working tree, when the range is positional (from..to); layer checks build the model at head, so mixing working-tree reads into the same run silently changes or erases findings on a dirty checkout.
+- Apply when: wiring a file-content check to a positional git range where the model is built at a specific ref
