@@ -6,7 +6,7 @@
   "tasks": [
     {
       "n": 1,
-      "done": false,
+      "done": true,
       "title": "Select changed file modules from the fact diff",
       "language": "Go",
       "testable": true,

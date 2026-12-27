@@ -25,9 +25,9 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 **Behavior:** The guard examines every file module with an added or removed declaration fact and ignores modules whose declarations did not change or that declare nothing at head.
 
 **Acceptance Criteria:**
-- [ ] A file module with an added or removed declaration fact is inspected once
-- [ ] A file module with no changed declaration facts is not inspected
-- [ ] A file module with no declarations in the head snapshot produces no finding
+- [x] A file module with an added or removed declaration fact is inspected once
+- [x] A file module with no changed declaration facts is not inspected
+- [x] A file module with no declarations in the head snapshot produces no finding
 
 **Affected Files/Modules:**
 - `internal/guard/file_named_for_type.go` — the file-naming guard and its changed-module selection
