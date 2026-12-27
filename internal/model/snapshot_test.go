@@ -53,10 +53,10 @@ func TestSnapshot(t *testing.T) {
 			require.Equal(t, "pkg/b", d.To)
 		})
 
-		t.Run("a declaration fact records its file module, symbol, source file, and line", func(t *testing.T) {
+		t.Run("a declaration fact records its file module, symbol, source file, line, and kind", func(t *testing.T) {
 			s := model.Snapshot{
 				Declarations: []model.Declaration{
-					{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3},
+					{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3, Kind: model.TypeDeclaration},
 				},
 			}
 
@@ -65,6 +65,7 @@ func TestSnapshot(t *testing.T) {
 			require.Equal(t, "A", d.Symbol)
 			require.Equal(t, "pkg/a/a.go", d.SourceFile)
 			require.Equal(t, 3, d.SourceLine)
+			require.Equal(t, model.TypeDeclaration, d.Kind)
 		})
 
 		t.Run("multiple declarations for one file module coexist in a snapshot", func(t *testing.T) {

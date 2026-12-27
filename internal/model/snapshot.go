@@ -17,7 +17,15 @@ type Declaration struct {
 	Symbol     string
 	SourceFile string
 	SourceLine int
+	Kind       DeclarationKind
 }
+
+type DeclarationKind string
+
+const (
+	TypeDeclaration DeclarationKind = "type"
+	FuncDeclaration DeclarationKind = "func"
+)
 
 type Snapshot struct {
 	Modules      []Module

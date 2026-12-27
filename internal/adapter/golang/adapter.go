@@ -159,6 +159,7 @@ func declarations(pkg *packages.Package, dir string) []model.Declaration {
 							Symbol:     ts.Name.Name,
 							SourceFile: file,
 							SourceLine: pkg.Fset.Position(ts.Name.Pos()).Line,
+							Kind:       model.TypeDeclaration,
 						})
 					}
 				}
@@ -169,6 +170,7 @@ func declarations(pkg *packages.Package, dir string) []model.Declaration {
 						Symbol:     d.Name.Name,
 						SourceFile: file,
 						SourceLine: pkg.Fset.Position(d.Name.Pos()).Line,
+						Kind:       model.FuncDeclaration,
 					})
 				}
 			}

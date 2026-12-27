@@ -8,7 +8,7 @@
 ## Story Reference
 `user-stories/guards.md` §US-009 — As a developer, I want `guards` to flag a file whose name does not match any type or function it declares, so that a reader can find a declaration from its file name.
 
-This change reports a finding when a changed file's base name matches none of its declared symbols, using case-insensitive comparison and Go's convention that test files are named for their subject file. For Go, a non-test file `<base>.go` is satisfied by a type or function named `<base>` declared in that file; a test file `<base>_test.go` compares `<base>` against its own declarations and against the declarations of its subject file `<base>.go` in the head snapshot. A file with no declarations produces no finding. The check is opt-in: a repository enables it through a `checks` list in `.guards.yml` or requests it with `--rule file-named-for-type`, so this repository's `guards --all --exit-code` CI self-check stays green.
+This change reports a finding when a changed file's base name matches none of its declared symbols, using case-insensitive comparison and Go's convention that test files are named for their subject file. For Go, a non-test file `<base>.go` is satisfied by a type or function named `<base>` declared in that file; a test file `<base>_test.go` compares `<base>` against its own declarations and against the declarations of its subject file `<base>.go` in the head snapshot. A file with no declarations produces no finding, and so does a file that declares functions but no type — such a file is a collection of helpers with no primary type to be named for, and the check does not claim jurisdiction over it. The check is opt-in: a repository enables it through a `checks` list in `.guards.yml` or requests it with `--rule file-named-for-type`, so this repository's `guards --all --exit-code` CI self-check stays green.
 
 ## Boundaries
 **Out of scope:** producing declaration facts or fact diffs; checking files whose declarations did not change; enforcing forbidden identifier words or required file patterns; comment and license-header rules; enabling `file-named-for-type` in this repository's own `.guards.yml`.
@@ -49,13 +49,14 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 
 ### Task 2: Compare file base names against declared symbol names
 
-**Behavior:** A changed file with declarations produces a finding when none of its declared symbols matches the file's base name case-insensitively.
+**Behavior:** A changed file with declarations produces a finding when none of its declared symbols matches the file's base name case-insensitively; a file that declares functions but no type produces no finding.
 
 **Acceptance Criteria:**
-- [ ] A file declaring a type or function whose name matches its base name case-insensitively produces no finding
-- [ ] A file whose declared symbols all have other names produces a finding with the file, line, and check name
-- [ ] Case differences between the base name and the declared symbol are ignored
-- [ ] The comparison uses the base name without its extension
+- [x] A file declaring a type or function whose name matches its base name case-insensitively produces no finding
+- [x] A file whose declared symbols all have other names produces a finding with the file, line, and check name
+- [x] A file that declares functions but no type produces no finding, even when a function matches the base name
+- [x] Case differences between the base name and the declared symbol are ignored
+- [x] The comparison uses the base name without its extension
 
 **Affected Files/Modules:**
 - `internal/guard/file_named_for_type.go` — base-name extraction, case-insensitive comparison, and finding construction
@@ -166,3 +167,7 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 - Total tasks: 5
 - Ordering: changed-module selection precedes symbol comparison, Go test-file conventions build on the comparison, config-gated CLI registration makes findings observable, and range coverage verifies the changed-surface contract.
 - Covers all five US-009 acceptance criteria for the guard: inspecting modules with added or removed facts, comparing the base name against declared symbols, reporting a finding when none match (case-insensitive, `_test` suffix stripped), exempting matching or declaration-free files, and applying Go primary-type and test-subject conventions.
+
+## Narrowing note
+
+The guard reports a finding only for a file that declares at least one `type` and whose base name matches no declared symbol (type or function). A file that declares functions but no type is treated as a collection of helpers with no primary type to name it for, and is not reported. This keeps the guard from false-positiving concern-named helper files (e.g. `adapter.go`, `root.go`) while still catching a file that was clearly meant to be named for a type but got a different name.

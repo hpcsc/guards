@@ -145,31 +145,31 @@ func TestAdapter(t *testing.T) {
 			require.NoError(t, err)
 
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 11,
+				FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 11, Kind: model.TypeDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/a.go", Symbol: "Alias", SourceFile: "pkg/a/a.go", SourceLine: 12,
+				FileModule: "testmod/pkg/a/a.go", Symbol: "Alias", SourceFile: "pkg/a/a.go", SourceLine: 12, Kind: model.TypeDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/a.go", Symbol: "F", SourceFile: "pkg/a/a.go", SourceLine: 19,
+				FileModule: "testmod/pkg/a/a.go", Symbol: "F", SourceFile: "pkg/a/a.go", SourceLine: 19, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/other.go", Symbol: "Other", SourceFile: "pkg/a/other.go", SourceLine: 5,
+				FileModule: "testmod/pkg/a/other.go", Symbol: "Other", SourceFile: "pkg/a/other.go", SourceLine: 5, Kind: model.TypeDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/other.go", Symbol: "UseOther", SourceFile: "pkg/a/other.go", SourceLine: 7,
+				FileModule: "testmod/pkg/a/other.go", Symbol: "UseOther", SourceFile: "pkg/a/other.go", SourceLine: 7, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/b/b.go", Symbol: "G", SourceFile: "pkg/b/b.go", SourceLine: 3,
+				FileModule: "testmod/pkg/b/b.go", Symbol: "G", SourceFile: "pkg/b/b.go", SourceLine: 3, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/c/c.go", Symbol: "D", SourceFile: "pkg/c/c.go", SourceLine: 3,
+				FileModule: "testmod/pkg/c/c.go", Symbol: "D", SourceFile: "pkg/c/c.go", SourceLine: 3, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/d/d.go", Symbol: "E", SourceFile: "pkg/d/d.go", SourceLine: 3,
+				FileModule: "testmod/pkg/d/d.go", Symbol: "E", SourceFile: "pkg/d/d.go", SourceLine: 3, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/unmapped/unmapped.go", Symbol: "H", SourceFile: "pkg/unmapped/unmapped.go", SourceLine: 5,
+				FileModule: "testmod/pkg/unmapped/unmapped.go", Symbol: "H", SourceFile: "pkg/unmapped/unmapped.go", SourceLine: 5, Kind: model.FuncDeclaration,
 			})
 			for _, d := range m.Declarations {
 				require.NotEqual(t, "Method", d.Symbol)
@@ -185,13 +185,13 @@ func TestAdapter(t *testing.T) {
 			require.NoError(t, err)
 
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/a_test.go", Symbol: "aTester", SourceFile: "pkg/a/a_test.go", SourceLine: 9,
+				FileModule: "testmod/pkg/a/a_test.go", Symbol: "aTester", SourceFile: "pkg/a/a_test.go", SourceLine: 9, Kind: model.TypeDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a/a_test.go", Symbol: "TestF", SourceFile: "pkg/a/a_test.go", SourceLine: 11,
+				FileModule: "testmod/pkg/a/a_test.go", Symbol: "TestF", SourceFile: "pkg/a/a_test.go", SourceLine: 11, Kind: model.FuncDeclaration,
 			})
 			require.Contains(t, m.Declarations, model.Declaration{
-				FileModule: "testmod/pkg/a_test/external_test.go", Symbol: "ExternalHelper", SourceFile: "pkg/a/external_test.go", SourceLine: 3,
+				FileModule: "testmod/pkg/a_test/external_test.go", Symbol: "ExternalHelper", SourceFile: "pkg/a/external_test.go", SourceLine: 3, Kind: model.TypeDeclaration,
 			})
 			count := 0
 			for _, d := range m.Declarations {
