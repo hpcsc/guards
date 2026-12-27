@@ -56,20 +56,20 @@ func TestSnapshot(t *testing.T) {
 		t.Run("a declaration fact records its file module, symbol, source file, and line", func(t *testing.T) {
 			s := model.Snapshot{
 				Declarations: []model.Declaration{
-					{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3},
+					{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3},
 				},
 			}
 
 			d := s.Declarations[0]
-			require.Equal(t, "testmod/pkg/a/a.go", d.Module)
+			require.Equal(t, "testmod/pkg/a/a.go", d.FileModule)
 			require.Equal(t, "A", d.Symbol)
-			require.Equal(t, "pkg/a/a.go", d.File)
-			require.Equal(t, 3, d.Line)
+			require.Equal(t, "pkg/a/a.go", d.SourceFile)
+			require.Equal(t, 3, d.SourceLine)
 		})
 
 		t.Run("multiple declarations for one file module coexist in a snapshot", func(t *testing.T) {
-			first := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
-			second := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "DoA", File: "pkg/a/a.go", Line: 7}
+			first := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3}
+			second := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "DoA", SourceFile: "pkg/a/a.go", SourceLine: 7}
 			s := model.Snapshot{Declarations: []model.Declaration{first, second}}
 
 			require.Equal(t, []model.Declaration{first, second}, s.Declarations)
@@ -147,8 +147,8 @@ func TestSnapshot(t *testing.T) {
 	})
 
 	t.Run("AddedDeclarations", func(t *testing.T) {
-		a := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
-		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
+		a := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3}
+		b := model.Declaration{FileModule: "testmod/pkg/b/b.go", Symbol: "B", SourceFile: "pkg/b/b.go", SourceLine: 5}
 
 		t.Run("a declaration present in head but absent in base is reported as added", func(t *testing.T) {
 			base := model.Snapshot{}
@@ -168,7 +168,7 @@ func TestSnapshot(t *testing.T) {
 		t.Run("a declaration that only moved to another line is not reported as added or removed", func(t *testing.T) {
 			base := model.Snapshot{Declarations: []model.Declaration{a}}
 			moved := a
-			moved.Line = 9
+			moved.SourceLine = 9
 			head := model.Snapshot{Declarations: []model.Declaration{moved}}
 
 			require.Empty(t, head.AddedDeclarations(base))
@@ -184,8 +184,8 @@ func TestSnapshot(t *testing.T) {
 	})
 
 	t.Run("RemovedDeclarations", func(t *testing.T) {
-		a := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
-		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
+		a := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3}
+		b := model.Declaration{FileModule: "testmod/pkg/b/b.go", Symbol: "B", SourceFile: "pkg/b/b.go", SourceLine: 5}
 
 		t.Run("a declaration present in base but absent in head is reported as removed", func(t *testing.T) {
 			base := model.Snapshot{Declarations: []model.Declaration{a}}
@@ -218,10 +218,10 @@ func TestSnapshot(t *testing.T) {
 			}.ChangedDeclarationModules()
 		}
 
-		a1 := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "A", File: "pkg/a/a.go", Line: 3}
-		a2 := model.Declaration{Module: "testmod/pkg/a/a.go", Symbol: "DoA", File: "pkg/a/a.go", Line: 7}
-		b := model.Declaration{Module: "testmod/pkg/b/b.go", Symbol: "B", File: "pkg/b/b.go", Line: 5}
-		c := model.Declaration{Module: "testmod/pkg/c/c.go", Symbol: "C", File: "pkg/c/c.go", Line: 4}
+		a1 := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "A", SourceFile: "pkg/a/a.go", SourceLine: 3}
+		a2 := model.Declaration{FileModule: "testmod/pkg/a/a.go", Symbol: "DoA", SourceFile: "pkg/a/a.go", SourceLine: 7}
+		b := model.Declaration{FileModule: "testmod/pkg/b/b.go", Symbol: "B", SourceFile: "pkg/b/b.go", SourceLine: 5}
+		c := model.Declaration{FileModule: "testmod/pkg/c/c.go", Symbol: "C", SourceFile: "pkg/c/c.go", SourceLine: 4}
 
 		t.Run("changed modules are the deduplicated modules of added and removed declarations", func(t *testing.T) {
 			base := model.Snapshot{Declarations: []model.Declaration{a1, b}}

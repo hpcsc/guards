@@ -155,20 +155,20 @@ func declarations(pkg *packages.Package, dir string) []model.Declaration {
 				for _, spec := range d.Specs {
 					if ts, ok := spec.(*ast.TypeSpec); ok {
 						result = append(result, model.Declaration{
-							Module: fileModule,
-							Symbol: ts.Name.Name,
-							File:   file,
-							Line:   pkg.Fset.Position(ts.Name.Pos()).Line,
+							FileModule: fileModule,
+							Symbol:     ts.Name.Name,
+							SourceFile: file,
+							SourceLine: pkg.Fset.Position(ts.Name.Pos()).Line,
 						})
 					}
 				}
 			case *ast.FuncDecl:
 				if d.Recv == nil {
 					result = append(result, model.Declaration{
-						Module: fileModule,
-						Symbol: d.Name.Name,
-						File:   file,
-						Line:   pkg.Fset.Position(d.Name.Pos()).Line,
+						FileModule: fileModule,
+						Symbol:     d.Name.Name,
+						SourceFile: file,
+						SourceLine: pkg.Fset.Position(d.Name.Pos()).Line,
 					})
 				}
 			}

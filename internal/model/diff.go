@@ -2,35 +2,10 @@ package model
 
 import "slices"
 
-type Module struct {
-	ID    string
-	Layer string
-}
-
-type Dep struct {
-	From       string
-	To         string
-	SourceFile string
-	SourceLine int
-}
-
-type Declaration struct {
-	Module string
-	Symbol string
-	File   string
-	Line   int
-}
-
 type Diff struct {
 	AddedDeps           []Dep
 	AddedDeclarations   []Declaration
 	RemovedDeclarations []Declaration
-}
-
-type Snapshot struct {
-	Modules      []Module
-	Deps         []Dep
-	Declarations []Declaration
 }
 
 func (head Snapshot) AddedDeps(base Snapshot) []Dep {
@@ -63,12 +38,12 @@ type depKey struct {
 func (head Snapshot) AddedDeclarations(base Snapshot) []Declaration {
 	inBase := make(map[declarationKey]bool, len(base.Declarations))
 	for _, d := range base.Declarations {
-		inBase[declarationKey{d.Module, d.Symbol}] = true
+		inBase[declarationKey{d.FileModule, d.Symbol}] = true
 	}
 
 	var added []Declaration
 	for _, d := range head.Declarations {
-		if !inBase[declarationKey{d.Module, d.Symbol}] {
+		if !inBase[declarationKey{d.FileModule, d.Symbol}] {
 			added = append(added, d)
 		}
 	}
@@ -78,12 +53,12 @@ func (head Snapshot) AddedDeclarations(base Snapshot) []Declaration {
 func (base Snapshot) RemovedDeclarations(head Snapshot) []Declaration {
 	inHead := make(map[declarationKey]bool, len(head.Declarations))
 	for _, d := range head.Declarations {
-		inHead[declarationKey{d.Module, d.Symbol}] = true
+		inHead[declarationKey{d.FileModule, d.Symbol}] = true
 	}
 
 	var removed []Declaration
 	for _, d := range base.Declarations {
-		if !inHead[declarationKey{d.Module, d.Symbol}] {
+		if !inHead[declarationKey{d.FileModule, d.Symbol}] {
 			removed = append(removed, d)
 		}
 	}
@@ -94,15 +69,15 @@ func (diff Diff) ChangedDeclarationModules() []string {
 	seen := make(map[string]bool)
 	var modules []string
 	for _, d := range diff.AddedDeclarations {
-		if !seen[d.Module] {
-			seen[d.Module] = true
-			modules = append(modules, d.Module)
+		if !seen[d.FileModule] {
+			seen[d.FileModule] = true
+			modules = append(modules, d.FileModule)
 		}
 	}
 	for _, d := range diff.RemovedDeclarations {
-		if !seen[d.Module] {
-			seen[d.Module] = true
-			modules = append(modules, d.Module)
+		if !seen[d.FileModule] {
+			seen[d.FileModule] = true
+			modules = append(modules, d.FileModule)
 		}
 	}
 	slices.Sort(modules)
@@ -110,6 +85,6 @@ func (diff Diff) ChangedDeclarationModules() []string {
 }
 
 type declarationKey struct {
-	module string
-	symbol string
+	fileModule string
+	symbol     string
 }

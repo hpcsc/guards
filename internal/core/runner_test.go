@@ -94,9 +94,9 @@ func TestRunner(t *testing.T) {
 		t.Run("a guard receives added and removed facts computed from base and head", func(t *testing.T) {
 			sharedDep := model.Dep{From: "testmod/internal/a", To: "testmod/cmd/b"}
 			addedDep := model.Dep{From: "testmod/internal/x", To: "testmod/cli/y"}
-			sharedDecl := model.Declaration{Module: "testmod/internal/shared.go", Symbol: "Shared", File: "internal/shared.go", Line: 2}
-			addedDecl := model.Declaration{Module: "testmod/internal/added.go", Symbol: "Added", File: "internal/added.go", Line: 4}
-			removedDecl := model.Declaration{Module: "testmod/internal/removed.go", Symbol: "Removed", File: "internal/removed.go", Line: 6}
+			sharedDecl := model.Declaration{FileModule: "testmod/internal/shared.go", Symbol: "Shared", SourceFile: "internal/shared.go", SourceLine: 2}
+			addedDecl := model.Declaration{FileModule: "testmod/internal/added.go", Symbol: "Added", SourceFile: "internal/added.go", SourceLine: 4}
+			removedDecl := model.Declaration{FileModule: "testmod/internal/removed.go", Symbol: "Removed", SourceFile: "internal/removed.go", SourceLine: 6}
 
 			baseSnapshot := model.Snapshot{
 				Deps:         []model.Dep{sharedDep},
@@ -137,7 +137,7 @@ func TestRunner(t *testing.T) {
 
 		t.Run("all mode feeds every head depend and declaration to the guard as added", func(t *testing.T) {
 			dep := model.Dep{From: "testmod/internal/a", To: "testmod/cmd/b"}
-			decl := model.Declaration{Module: "testmod/internal/a.go", Symbol: "A", File: "internal/a.go", Line: 3}
+			decl := model.Declaration{FileModule: "testmod/internal/a.go", Symbol: "A", SourceFile: "internal/a.go", SourceLine: 3}
 			headSnapshot := model.Snapshot{
 				Deps:         []model.Dep{dep},
 				Declarations: []model.Declaration{decl},

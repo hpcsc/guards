@@ -119,10 +119,10 @@ func TestNoImportUp(t *testing.T) {
 	t.Run("declaration facts produce no findings", func(t *testing.T) {
 		diff := model.Diff{
 			AddedDeclarations: []model.Declaration{
-				{Module: "testmod/internal/config/load.go", Symbol: "Load", File: "internal/config/load.go", Line: 3},
+				{FileModule: "testmod/internal/config/load.go", Symbol: "Load", SourceFile: "internal/config/load.go", SourceLine: 3},
 			},
 			RemovedDeclarations: []model.Declaration{
-				{Module: "testmod/internal/cli/run.go", Symbol: "Run", File: "internal/cli/run.go", Line: 8},
+				{FileModule: "testmod/internal/cli/run.go", Symbol: "Run", SourceFile: "internal/cli/run.go", SourceLine: 8},
 			},
 		}
 		head := model.Snapshot{
