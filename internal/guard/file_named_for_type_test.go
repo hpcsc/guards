@@ -337,6 +337,29 @@ func TestFileNamedForType(t *testing.T) {
 				Check: "file-named-for-type",
 			}}, findings)
 		})
+
+		t.Run("a function declared before the type does not hide a mismatched type", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/loader.go", Symbol: "Load", SourceFile: "internal/config/loader.go", SourceLine: 3, Kind: model.FuncDeclaration},
+					{FileModule: "testmod/internal/config/loader.go", Symbol: "Other", SourceFile: "internal/config/loader.go", SourceLine: 5, Kind: model.TypeDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/loader.go", Symbol: "Load", SourceFile: "internal/config/loader.go", SourceLine: 3, Kind: model.FuncDeclaration},
+					{FileModule: "testmod/internal/config/loader.go", Symbol: "Other", SourceFile: "internal/config/loader.go", SourceLine: 5, Kind: model.TypeDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Equal(t, []guard.Finding{{
+				File:  "internal/config/loader.go",
+				Line:  3,
+				Check: "file-named-for-type",
+			}}, findings)
+		})
 	})
 
 	t.Run("apply Go test-file and subject-file naming conventions", func(t *testing.T) {

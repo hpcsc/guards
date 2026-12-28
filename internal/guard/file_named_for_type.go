@@ -19,10 +19,16 @@ func (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, _ config.L
 		name = "file-named-for-type"
 	}
 
-	changed := changedFileModules(diff)
+	byModule := make(map[string][]model.Declaration, len(head.Declarations))
+	bySourceFile := make(map[string][]model.Declaration, len(head.Declarations))
+	for _, d := range head.Declarations {
+		byModule[d.FileModule] = append(byModule[d.FileModule], d)
+		bySourceFile[d.SourceFile] = append(bySourceFile[d.SourceFile], d)
+	}
+
 	var findings []Finding
-	for _, fileModule := range changed {
-		declarations := declarationsInModule(head, fileModule)
+	for _, fileModule := range diff.ChangedDeclarationModules() {
+		declarations := byModule[fileModule]
 		if len(declarations) == 0 {
 			continue
 		}
@@ -31,10 +37,10 @@ func (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, _ config.L
 		if !testFile && !declaresType(declarations) {
 			continue
 		}
-		base := comparisonBase(sourceFile)
+		base := normalizeName(comparisonBase(sourceFile))
 		candidates := declarations
 		if testFile {
-			candidates = append(candidates, declarationsInSourceFile(head, subjectFile(sourceFile))...)
+			candidates = append(candidates, bySourceFile[subjectFile(sourceFile)]...)
 		}
 		if matchesAnySymbol(base, candidates) {
 			continue
@@ -56,46 +62,6 @@ func declaresType(declarations []model.Declaration) bool {
 		}
 	}
 	return false
-}
-
-func changedFileModules(diff model.Diff) []string {
-	seen := make(map[string]bool)
-	var modules []string
-	for _, d := range diff.AddedDeclarations {
-		if seen[d.FileModule] {
-			continue
-		}
-		seen[d.FileModule] = true
-		modules = append(modules, d.FileModule)
-	}
-	for _, d := range diff.RemovedDeclarations {
-		if seen[d.FileModule] {
-			continue
-		}
-		seen[d.FileModule] = true
-		modules = append(modules, d.FileModule)
-	}
-	return modules
-}
-
-func declarationsInModule(head model.Snapshot, fileModule string) []model.Declaration {
-	var declarations []model.Declaration
-	for _, d := range head.Declarations {
-		if d.FileModule == fileModule {
-			declarations = append(declarations, d)
-		}
-	}
-	return declarations
-}
-
-func declarationsInSourceFile(head model.Snapshot, sourceFile string) []model.Declaration {
-	var declarations []model.Declaration
-	for _, d := range head.Declarations {
-		if d.SourceFile == sourceFile {
-			declarations = append(declarations, d)
-		}
-	}
-	return declarations
 }
 
 func baseName(sourceFile string) string {
@@ -121,28 +87,13 @@ func subjectFile(testSourceFile string) string {
 
 func matchesAnySymbol(base string, declarations []model.Declaration) bool {
 	for _, d := range declarations {
-		if namesMatch(base, d.Symbol) {
+		if base == normalizeName(d.Symbol) {
 			return true
 		}
 	}
 	return false
 }
 
-func namesMatch(base, symbol string) bool {
-	return normalizeName(base) == normalizeName(symbol)
-}
-
 func normalizeName(name string) string {
-	var b strings.Builder
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		if c == '_' {
-			continue
-		}
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
-		b.WriteByte(c)
-	}
-	return b.String()
+	return strings.ReplaceAll(strings.ToLower(name), "_", "")
 }
