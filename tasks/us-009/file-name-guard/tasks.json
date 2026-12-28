@@ -90,7 +90,7 @@
     },
     {
       "n": 5,
-      "done": false,
+      "done": true,
       "title": "Verify behavior over a git diff range",
       "language": "Go",
       "testable": true,

@@ -141,10 +141,10 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 **Behavior:** Running `guards` with the check enabled against a comparison range reports newly broken file naming and ignores untouched pre-existing violations.
 
 **Acceptance Criteria:**
-- [ ] Adding a Go file whose name matches none of its declarations produces a finding
-- [ ] Removing a declaration so that a changed file's name no longer matches produces a finding
-- [ ] A pre-existing mismatched file untouched by the range produces no finding
-- [ ] Whole-tree mode with the check enabled reports mismatched files across the tree
+- [x] Adding a Go file whose name matches none of its declarations produces a finding
+- [x] Removing a declaration so that a changed file's name no longer matches produces a finding
+- [x] A pre-existing mismatched file untouched by the range produces no finding
+- [x] Whole-tree mode with the check enabled reports mismatched files across the tree
 
 **Affected Files/Modules:**
 - `internal/cli/run_test.go` — end-to-end range and whole-tree coverage for the guard

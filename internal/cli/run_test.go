@@ -1223,6 +1223,105 @@ conventions:
 			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
 			require.ErrorContains(t, err, `unknown guard "mystery"`)
 		})
+
+		t.Run("a diff range reports newly mismatched files and ignores untouched pre-existing ones", func(t *testing.T) {
+			dir := repoWithFileNamingRange(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.ElementsMatch(t, []map[string]any{
+				{"check": "file-named-for-type", "file": "internal/reader.go", "line": float64(3)},
+				{"check": "file-named-for-type", "file": "internal/unrelated.go", "line": float64(3)},
+			}, parsed)
+		})
+
+		t.Run("a positional range reports file-naming findings at head", func(t *testing.T) {
+			dir := repoWithFileNamingRange(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "HEAD~1..HEAD", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.ElementsMatch(t, []map[string]any{
+				{"check": "file-named-for-type", "file": "internal/reader.go", "line": float64(3)},
+				{"check": "file-named-for-type", "file": "internal/unrelated.go", "line": float64(3)},
+			}, parsed)
+		})
+
+		t.Run("--all with the check enabled reports mismatched files across the tree", func(t *testing.T) {
+			dir := repoWithFileNamingRange(t)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.BoolFlag{Name: "all"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--all", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.ElementsMatch(t, []map[string]any{
+				{"check": "file-named-for-type", "file": "internal/legacy.go", "line": float64(3)},
+				{"check": "file-named-for-type", "file": "internal/reader.go", "line": float64(3)},
+				{"check": "file-named-for-type", "file": "internal/unrelated.go", "line": float64(3)},
+			}, parsed)
+		})
 	})
 }
 
@@ -1372,6 +1471,37 @@ import "testmod/cmd/cli"
 var _ = cli.X{}
 `)
 	writeFile(t, dir, "internal/helper.go", "package internal\n\ntype SomethingElse struct{}\n")
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "second")
+
+	return dir
+}
+
+func repoWithFileNamingRange(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+
+	initGit(t, dir)
+
+	writeFile(t, dir, ".guards.yml", `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+checks:
+  - file-named-for-type
+`)
+	writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+	writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype Cli struct{}\n")
+	writeFile(t, dir, "internal/legacy.go", "package internal\n\ntype OldName struct{}\n")
+	writeFile(t, dir, "internal/reader.go", "package internal\n\ntype Reader struct{}\n")
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "first")
+
+	writeFile(t, dir, "internal/reader.go", "package internal\n\ntype Other struct{}\n")
+	writeFile(t, dir, "internal/unrelated.go", "package internal\n\ntype SomethingElse struct{}\n")
 
 	execCmd(t, dir, "git", "add", ".")
 	execCmd(t, dir, "git", "commit", "-m", "second")
