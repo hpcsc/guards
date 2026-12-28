@@ -33,16 +33,16 @@ func (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, _ config.L
 			continue
 		}
 		sourceFile := declarations[0].SourceFile
-		testFile := isGoTestFile(sourceFile)
-		if !testFile && !declaresType(declarations) {
+		testFile := f.isGoTestFile(sourceFile)
+		if !testFile && !f.declaresType(declarations) {
 			continue
 		}
-		base := normalizeName(comparisonBase(sourceFile))
+		base := f.normalizeName(f.comparisonBase(sourceFile))
 		candidates := declarations
 		if testFile {
-			candidates = append(candidates, bySourceFile[subjectFile(sourceFile)]...)
+			candidates = append(candidates, bySourceFile[f.subjectFile(sourceFile)]...)
 		}
-		if matchesAnySymbol(base, candidates) {
+		if f.matchesAnySymbol(base, candidates) {
 			continue
 		}
 		findings = append(findings, Finding{
@@ -55,7 +55,7 @@ func (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, _ config.L
 	return findings
 }
 
-func declaresType(declarations []model.Declaration) bool {
+func (f FileNamedForType) declaresType(declarations []model.Declaration) bool {
 	for _, d := range declarations {
 		if d.Kind == model.TypeDeclaration {
 			return true
@@ -64,36 +64,36 @@ func declaresType(declarations []model.Declaration) bool {
 	return false
 }
 
-func baseName(sourceFile string) string {
+func (f FileNamedForType) baseName(sourceFile string) string {
 	name := filepath.Base(sourceFile)
 	return strings.TrimSuffix(name, filepath.Ext(name))
 }
 
-func comparisonBase(sourceFile string) string {
-	base := baseName(sourceFile)
-	if isGoTestFile(sourceFile) {
+func (f FileNamedForType) comparisonBase(sourceFile string) string {
+	base := f.baseName(sourceFile)
+	if f.isGoTestFile(sourceFile) {
 		return strings.TrimSuffix(base, "_test")
 	}
 	return base
 }
 
-func isGoTestFile(sourceFile string) bool {
+func (f FileNamedForType) isGoTestFile(sourceFile string) bool {
 	return strings.HasSuffix(sourceFile, "_test.go")
 }
 
-func subjectFile(testSourceFile string) string {
+func (f FileNamedForType) subjectFile(testSourceFile string) string {
 	return strings.TrimSuffix(testSourceFile, "_test.go") + ".go"
 }
 
-func matchesAnySymbol(base string, declarations []model.Declaration) bool {
+func (f FileNamedForType) matchesAnySymbol(base string, declarations []model.Declaration) bool {
 	for _, d := range declarations {
-		if base == normalizeName(d.Symbol) {
+		if base == f.normalizeName(d.Symbol) {
 			return true
 		}
 	}
 	return false
 }
 
-func normalizeName(name string) string {
+func (f FileNamedForType) normalizeName(name string) string {
 	return strings.ReplaceAll(strings.ToLower(name), "_", "")
 }
