@@ -35,6 +35,7 @@ scripts:
 				"application":    {"internal/app/", "internal/http/"},
 				"infrastructure": {"internal/postgres/", "internal/kafka/"},
 			}, cfg.Layers.Map)
+			require.Equal(t, []string{"no-import-up", "no-cycles"}, cfg.Checks)
 		})
 
 		t.Run("a missing layers key is a parse error", func(t *testing.T) {
@@ -106,6 +107,26 @@ conventions:
 `))
 			require.NoError(t, err)
 			require.NoError(t, cfg.Validate())
+		})
+
+		t.Run("a config with a checks list passes", func(t *testing.T) {
+			cfg, err := config.Parse([]byte(`layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+checks:
+  - file-named-for-type
+`))
+			require.NoError(t, err)
+			require.NoError(t, cfg.Validate())
+		})
+
+		t.Run("a check with an empty name is refused", func(t *testing.T) {
+			cfg := config.Settings{
+				Layers: config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Checks: []string{""},
+			}
+			require.ErrorContains(t, cfg.Validate(), "check 0")
 		})
 
 		t.Run("a wildcard folder prefix passes", func(t *testing.T) {

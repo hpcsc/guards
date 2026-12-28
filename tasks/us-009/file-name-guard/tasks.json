@@ -64,7 +64,7 @@
     },
     {
       "n": 4,
-      "done": false,
+      "done": true,
       "title": "Register and render the opt-in guard in the CLI",
       "language": "Go",
       "testable": true,

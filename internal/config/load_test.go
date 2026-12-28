@@ -81,6 +81,21 @@ conventions:
 		require.Equal(t, "no-should", cfg.Conventions[0].Name)
 	})
 
+	t.Run("a config that declares checks loads them", func(t *testing.T) {
+		dir := t.TempDir()
+		writeConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+checks:
+  - file-named-for-type
+`)
+
+		cfg, err := config.Load(dir)
+		require.NoError(t, err)
+		require.Equal(t, []string{"file-named-for-type"}, cfg.Checks)
+	})
+
 	t.Run("a directory with no config is an error naming the missing file", func(t *testing.T) {
 		_, err := config.Load(t.TempDir())
 		require.ErrorIs(t, err, os.ErrNotExist)

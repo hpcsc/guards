@@ -52,7 +52,33 @@ func resolveRange(cmd *cli.Command) (base string, head string, headIsWorkingTree
 }
 
 var guardsByName = map[string]core.Guard{
-	"no-import-up": guard.NoImportUp,
+	"no-import-up":        guard.NoImportUp,
+	"file-named-for-type": guard.FileNamedForType{}.Check,
+}
+
+func selectedGuards(ruleName string, checks []string) ([]core.Guard, error) {
+	if ruleName != "" {
+		g, ok := guardsByName[ruleName]
+		if !ok {
+			return nil, fmt.Errorf("unknown guard %q", ruleName)
+		}
+		return []core.Guard{g}, nil
+	}
+
+	guards := []core.Guard{guard.NoImportUp}
+	seen := map[string]bool{"no-import-up": true}
+	for _, name := range checks {
+		g, ok := guardsByName[name]
+		if !ok {
+			return nil, fmt.Errorf("unknown guard %q", name)
+		}
+		if seen[name] {
+			continue
+		}
+		seen[name] = true
+		guards = append(guards, g)
+	}
+	return guards, nil
 }
 
 func runGuards(ctx context.Context, cmd *cli.Command) error {
@@ -72,17 +98,9 @@ func runGuards(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	ruleName := cmd.String("rule")
-	var guards []core.Guard
-	if ruleName != "" {
-		g, ok := guardsByName[ruleName]
-		if !ok {
-			return fmt.Errorf("unknown guard %q", ruleName)
-		}
-		guards = []core.Guard{g}
-	} else {
-		for _, g := range guardsByName {
-			guards = append(guards, g)
-		}
+	guards, err := selectedGuards(ruleName, cfg.Checks)
+	if err != nil {
+		return err
 	}
 
 	runner := core.NewRunner(golang.New(wd), guards...)
@@ -130,6 +148,8 @@ func formatFinding(f guard.Finding) string {
 		text = fmt.Sprintf("%s: %s:%d: %s", f.Check, f.File, f.Line, f.Match)
 	case f.Pattern != "":
 		text = fmt.Sprintf("%s: %s: missing %s", f.Check, f.File, f.Pattern)
+	case f.Check == "file-named-for-type":
+		text = fmt.Sprintf("%s: %s:%d: file name does not match a declared symbol", f.Check, f.File, f.Line)
 	default:
 		return fmt.Sprintf("%s: %s:%d: %s imports %s (up)", f.Check, f.File, f.Line, f.FromLayer, f.ToLayer)
 	}

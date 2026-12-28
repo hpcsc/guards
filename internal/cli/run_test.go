@@ -983,6 +983,246 @@ conventions:
 			require.NoError(t, err)
 			require.Contains(t, stdout.String(), "no-import-up")
 		})
+
+		t.Run("--rule file-named-for-type runs only the file-naming check without a config entry", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, nil)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.StringFlag{Name: "rule"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--rule", "file-named-for-type", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.Len(t, parsed, 1)
+			require.Equal(t, "file-named-for-type", parsed[0]["check"])
+			require.Equal(t, "internal/helper.go", parsed[0]["file"])
+			require.Equal(t, float64(3), parsed[0]["line"])
+			require.NotContains(t, parsed[0], "from_layer")
+			require.NotContains(t, parsed[0], "to_layer")
+		})
+
+		t.Run("a config with checks enables file-named-for-type alongside existing guards", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"file-named-for-type"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.Len(t, parsed, 2)
+			require.ElementsMatch(t, []string{"no-import-up", "file-named-for-type"}, []string{
+				parsed[0]["check"].(string),
+				parsed[1]["check"].(string),
+			})
+		})
+
+		t.Run("a config that names both checks runs each once", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"no-import-up", "file-named-for-type"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.Len(t, parsed, 2)
+			require.ElementsMatch(t, []string{"no-import-up", "file-named-for-type"}, []string{
+				parsed[0]["check"].(string),
+				parsed[1]["check"].(string),
+			})
+		})
+
+		t.Run("a config that repeats a check name runs it once", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"file-named-for-type", "file-named-for-type"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.BoolFlag{Name: "json"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--json"})
+			require.NoError(t, err)
+
+			var parsed []map[string]any
+			require.NoError(t, json.Unmarshal([]byte(stdout.String()), &parsed))
+			require.Len(t, parsed, 2)
+			require.Equal(t, "no-import-up", parsed[0]["check"])
+			require.Equal(t, "file-named-for-type", parsed[1]["check"])
+		})
+
+		t.Run("a config without the checks entry does not enable file-named-for-type", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, nil)
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.NoError(t, err)
+			require.Contains(t, stdout.String(), "no-import-up")
+			require.NotContains(t, stdout.String(), "file-named-for-type")
+		})
+
+		t.Run("text output describes the file-naming violation with file line and check name", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"file-named-for-type"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+					&cli.StringFlag{Name: "rule"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1", "--rule", "file-named-for-type"})
+			require.NoError(t, err)
+			require.Equal(t, "file-named-for-type: internal/helper.go:3: file name does not match a declared symbol\n", stdout.String())
+		})
+
+		t.Run("an unknown check after a valid check in config is reported", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"file-named-for-type", "mystery"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.ErrorContains(t, err, `unknown guard "mystery"`)
+		})
+
+		t.Run("an unknown check in config is reported", func(t *testing.T) {
+			dir := repoWithMismatchedFileAndUpImport(t, []string{"mystery"})
+
+			var stdout, stderr strings.Builder
+			cmd := &cli.Command{
+				Name:      "guards",
+				Writer:    &stdout,
+				ErrWriter: &stderr,
+				Flags: []cli.Flag{
+					&cli.StringFlag{Name: "base"},
+				},
+				Action: func(ctx context.Context, cmd *cli.Command) error {
+					return runGuards(ctx, cmd)
+				},
+			}
+
+			origDir, err := os.Getwd()
+			require.NoError(t, err)
+			require.NoError(t, os.Chdir(dir))
+			defer os.Chdir(origDir)
+
+			err = cmd.Run(context.Background(), []string{"guards", "--base", "HEAD~1"})
+			require.ErrorContains(t, err, `unknown guard "mystery"`)
+		})
 	})
 }
 
@@ -1092,6 +1332,46 @@ func F() {
 
 type S struct{}
 `)
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "second")
+
+	return dir
+}
+
+func repoWithMismatchedFileAndUpImport(t *testing.T, checks []string) string {
+	t.Helper()
+	dir := t.TempDir()
+
+	initGit(t, dir)
+
+	cfg := `layers:
+  order: [cli, foundation]
+  map:
+    cli: ["cmd/"]
+    foundation: ["internal/"]
+`
+	if len(checks) > 0 {
+		cfg += "checks:\n"
+		for _, check := range checks {
+			cfg += "  - " + check + "\n"
+		}
+	}
+	writeFile(t, dir, ".guards.yml", cfg)
+	writeFile(t, dir, "go.mod", "module testmod\n\ngo 1.27\n")
+	writeFile(t, dir, "cmd/cli/cli.go", "package cli\n\ntype X struct{}\n")
+	writeFile(t, dir, "internal/util.go", "package internal\n")
+
+	execCmd(t, dir, "git", "add", ".")
+	execCmd(t, dir, "git", "commit", "-m", "first")
+
+	writeFile(t, dir, "internal/util.go", `package internal
+
+import "testmod/cmd/cli"
+
+var _ = cli.X{}
+`)
+	writeFile(t, dir, "internal/helper.go", "package internal\n\ntype SomethingElse struct{}\n")
 
 	execCmd(t, dir, "git", "add", ".")
 	execCmd(t, dir, "git", "commit", "-m", "second")

@@ -110,10 +110,10 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 **Behavior:** A repository enables `file-named-for-type` through a `checks` list in `.guards.yml` or `--rule file-named-for-type`; when enabled, its findings are rendered as text and JSON without being described as layer violations.
 
 **Acceptance Criteria:**
-- [ ] `--rule file-named-for-type` runs only the file-naming check, without a config entry
-- [ ] A config with `checks: [file-named-for-type]` enables the check on a run without `--rule`, alongside existing guards
-- [ ] A config without that entry does not enable the check on a run without `--rule`
-- [ ] Text output describes the naming violation with the file, line, and check name; JSON output carries the same finding fields
+- [x] `--rule file-named-for-type` runs only the file-naming check, without a config entry
+- [x] A config with `checks: [file-named-for-type]` enables the check on a run without `--rule`, alongside existing guards
+- [x] A config without that entry does not enable the check on a run without `--rule`
+- [x] Text output describes the naming violation with the file, line, and check name; JSON output carries the same finding fields
 
 **Affected Files/Modules:**
 - `internal/config/layers.go`, `internal/config/load.go`, `internal/config/layers_test.go`, `internal/config/load_test.go` — parse, validate, and load the optional `checks` list
