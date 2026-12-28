@@ -41,3 +41,24 @@
 - Observed: task 4 — us-003-convention-checks
 - Learning: Convention checks (and anything running over 'changed files for a range') must read file contents at the range's head revision, not the working tree, when the range is positional (from..to); layer checks build the model at head, so mixing working-tree reads into the same run silently changes or erases findings on a dirty checkout.
 - Apply when: wiring a file-content check to a positional git range where the model is built at a specific ref
+
+## file-naming-check-exempts-helper-only-files
+- Type: convention
+- Recorded: 2026-12-28
+- Observed: task 2 — us-009-file-name-guard
+- Learning: A file-naming guard should exempt a file that declares functions but no type, because concern-named helper files (adapter.go, root.go) have no primary type to be named for and flagging them is a false positive. When a story says "flag a file whose name matches none of its declared types or functions", read the domain for a concept of a primary declarable thing and narrow to that, rather than flagging helper-only files.
+- Apply when: decomposing a file-naming or symbol-naming story where the codebase contains concern-named helper files
+
+## record-shared-model-files-in-task-affected-files
+- Type: convention
+- Recorded: 2026-12-28
+- Observed: task 2 — us-009-file-name-guard
+- Learning: When a task's behavior requires a change to a shared model type or its adapter (e.g. adding a discriminator field like Declaration.Kind that a guard reads), list those files in the task's affected_files even though the task's own tests live on the guard's file. Otherwise clerk verify's scattered-task check cannot attribute the commit, and the run-verifier flags under-attributed work.
+- Apply when: a task whose acceptance criteria depend on a change to a shared model type, adapter, or catalog that the task also edits
+
+## case-fold-equality-helper-invert-call-mutant-is-equivalent
+- Type: recurring-finding
+- Recorded: 2026-12-28
+- Observed: task 2 — us-009-file-name-guard
+- Learning: A normalize/case-fold helper used only for equality comparison (applied to both operands) makes the ToLower↔ToUpper mutant equivalent, because both operands get the same fold. When accepting that mutant, the accurate reason is "both comparison sides are folded", not "the mapping stays injective" — injectivity is false below 'A' in a hand-rolled byte loop.
+- Apply when: accepting a LIVED INVERT_CALL mutant on a case-folding or name-normalizing function used for equality
