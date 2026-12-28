@@ -44,7 +44,7 @@
     },
     {
       "n": 3,
-      "done": false,
+      "done": true,
       "title": "Apply Go test-file and subject-file naming conventions",
       "language": "Go",
       "testable": true,

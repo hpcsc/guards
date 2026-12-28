@@ -23,11 +23,20 @@ func (f FileNamedForType) Check(diff model.Diff, head model.Snapshot, _ config.L
 	var findings []Finding
 	for _, fileModule := range changed {
 		declarations := declarationsInModule(head, fileModule)
-		if !declaresType(declarations) {
+		if len(declarations) == 0 {
 			continue
 		}
 		sourceFile := declarations[0].SourceFile
-		if matchesAnySymbol(baseName(sourceFile), declarations) {
+		testFile := isGoTestFile(sourceFile)
+		if !testFile && !declaresType(declarations) {
+			continue
+		}
+		base := comparisonBase(sourceFile)
+		candidates := declarations
+		if testFile {
+			candidates = append(candidates, declarationsInSourceFile(head, subjectFile(sourceFile))...)
+		}
+		if matchesAnySymbol(base, candidates) {
 			continue
 		}
 		findings = append(findings, Finding{
@@ -79,9 +88,35 @@ func declarationsInModule(head model.Snapshot, fileModule string) []model.Declar
 	return declarations
 }
 
+func declarationsInSourceFile(head model.Snapshot, sourceFile string) []model.Declaration {
+	var declarations []model.Declaration
+	for _, d := range head.Declarations {
+		if d.SourceFile == sourceFile {
+			declarations = append(declarations, d)
+		}
+	}
+	return declarations
+}
+
 func baseName(sourceFile string) string {
 	name := filepath.Base(sourceFile)
 	return strings.TrimSuffix(name, filepath.Ext(name))
+}
+
+func comparisonBase(sourceFile string) string {
+	base := baseName(sourceFile)
+	if isGoTestFile(sourceFile) {
+		return strings.TrimSuffix(base, "_test")
+	}
+	return base
+}
+
+func isGoTestFile(sourceFile string) bool {
+	return strings.HasSuffix(sourceFile, "_test.go")
+}
+
+func subjectFile(testSourceFile string) string {
+	return strings.TrimSuffix(testSourceFile, "_test.go") + ".go"
 }
 
 func matchesAnySymbol(base string, declarations []model.Declaration) bool {

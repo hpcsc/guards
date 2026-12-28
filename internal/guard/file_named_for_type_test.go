@@ -338,4 +338,119 @@ func TestFileNamedForType(t *testing.T) {
 			}}, findings)
 		})
 	})
+
+	t.Run("apply Go test-file and subject-file naming conventions", func(t *testing.T) {
+		t.Run("compares a Go test file base name with the _test suffix removed", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/loader_test.go", Symbol: "Loader", SourceFile: "internal/config/loader_test.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/loader_test.go", Symbol: "Loader", SourceFile: "internal/config/loader_test.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Empty(t, findings)
+		})
+
+		t.Run("reports no finding for a test file whose subject declares a matching symbol even when the test file declares only test functions", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo_test.go", Symbol: "TestFoo", SourceFile: "internal/config/foo_test.go", SourceLine: 7, Kind: model.FuncDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo_test.go", Symbol: "TestFoo", SourceFile: "internal/config/foo_test.go", SourceLine: 7, Kind: model.FuncDeclaration},
+					{FileModule: "testmod/internal/config/foo.go", Symbol: "Foo", SourceFile: "internal/config/foo.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Empty(t, findings)
+		})
+
+		t.Run("reports no finding for a test file whose own declaration matches the subject name when no subject file is present", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo_test.go", Symbol: "Foo", SourceFile: "internal/config/foo_test.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo_test.go", Symbol: "Foo", SourceFile: "internal/config/foo_test.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Empty(t, findings)
+		})
+
+		t.Run("reports a finding for a test file with neither a matching own declaration nor a matching subject declaration", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/bar_test.go", Symbol: "TestSomethingElse", SourceFile: "internal/config/bar_test.go", SourceLine: 7, Kind: model.FuncDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/bar_test.go", Symbol: "TestSomethingElse", SourceFile: "internal/config/bar_test.go", SourceLine: 7, Kind: model.FuncDeclaration},
+					{FileModule: "testmod/internal/config/bar.go", Symbol: "Other", SourceFile: "internal/config/bar.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Equal(t, []guard.Finding{{
+				File:  "internal/config/bar_test.go",
+				Line:  7,
+				Check: "file-named-for-type",
+			}}, findings)
+		})
+
+		t.Run("matches a non-test Go file against its own declarations only", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo.go", Symbol: "Other", SourceFile: "internal/config/foo.go", SourceLine: 3, Kind: model.TypeDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/foo.go", Symbol: "Other", SourceFile: "internal/config/foo.go", SourceLine: 3, Kind: model.TypeDeclaration},
+					{FileModule: "testmod/internal/config/foo_test.go", Symbol: "Foo", SourceFile: "internal/config/foo_test.go", SourceLine: 7, Kind: model.FuncDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Equal(t, []guard.Finding{{
+				File:  "internal/config/foo.go",
+				Line:  3,
+				Check: "file-named-for-type",
+			}}, findings)
+		})
+
+		t.Run("reports no finding for a non-test Go file that declares only unrelated helper functions", func(t *testing.T) {
+			diff := model.Diff{
+				AddedDeclarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/adapter.go", Symbol: "Load", SourceFile: "internal/config/adapter.go", SourceLine: 3, Kind: model.FuncDeclaration},
+				},
+			}
+			head := model.Snapshot{
+				Declarations: []model.Declaration{
+					{FileModule: "testmod/internal/config/adapter.go", Symbol: "Load", SourceFile: "internal/config/adapter.go", SourceLine: 3, Kind: model.FuncDeclaration},
+				},
+			}
+
+			findings := guard.FileNamedForType{}.Check(diff, head, config.Layers{})
+
+			require.Empty(t, findings)
+		})
+	})
 }

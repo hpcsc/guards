@@ -81,11 +81,11 @@ The model now carries `declares` facts keyed to file modules, and `core.Guard` r
 **Behavior:** Go test files strip the `_test` suffix before matching and may match declarations in their subject file, so a test file named for its subject produces no finding.
 
 **Acceptance Criteria:**
-- [ ] A Go test file compares its base name with the `_test` suffix removed
-- [ ] `foo_test.go` whose subject `foo.go` declares a matching symbol produces no finding even when the test file declares only test functions
-- [ ] `foo_test.go` whose own declarations match `foo` produces no finding when no subject file is present
-- [ ] `bar_test.go` with neither a matching declaration of its own nor a matching declaration in `bar.go` produces a finding
-- [ ] A non-test Go file is matched against its own declarations only
+- [x] A Go test file compares its base name with the `_test` suffix removed
+- [x] `foo_test.go` whose subject `foo.go` declares a matching symbol produces no finding even when the test file declares only test functions
+- [x] `foo_test.go` whose own declarations match `foo` produces no finding when no subject file is present
+- [x] `bar_test.go` with neither a matching declaration of its own nor a matching declaration in `bar.go` produces a finding
+- [x] A non-test Go file is matched against its own declarations only
 
 **Affected Files/Modules:**
 - `internal/guard/file_named_for_type.go` — Go test suffix handling and subject-file lookup in the head snapshot
