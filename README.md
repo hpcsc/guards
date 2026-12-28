@@ -1,41 +1,38 @@
 # guards
 
-The Go module `github.com/hpcsc/guards` — run the deterministic checks that hold a repository's architecture and conventions over the changed surface of a branch.
+`guards` runs deterministic architecture and convention checks over the changed surface of a branch. Declare your repository's layers and naming rules as data in `.guards.yml`; `guards` gates the commit when one breaks.
 
-## Requirements
-
-[mise](https://mise.jdx.dev/) installs Go and the tools that the tasks use: Task, gotestsum, ShellCheck and
-govulncheck. `mise.toml` gives their versions.
+## Install
 
 ```sh
-mise install
+curl -fsSL https://raw.githubusercontent.com/hpcsc/guards/main/scripts/install.sh | sh
 ```
 
-## Test
+The installer downloads the latest release into `~/.local/bin`. Add `~/.local/bin` to your `PATH` if it isn't already.
+
+To keep `guards` current, run `guards update`.
+
+## Quick Start
+
+1. In your repository root, write a `.guards.yml`:
+
+```yaml
+layers:
+  order: [domain, application, infrastructure]
+  map:
+    domain:         ["internal/domain/"]
+    application:    ["internal/app/"]
+    infrastructure: ["internal/postgres/", "internal/kafka/"]
+```
+
+2. Run `guards` against your branch:
 
 ```sh
-task test:unit              # the unit tests, with the race detector and coverage
-task test:shellcheck        # the shell scripts and the hooks
-task test:vulnerabilities   # the known vulnerabilities of the module and of its dependencies
+guards --base origin/main             # diff the working tree against main
+guards origin/main..HEAD              # diff two specific refs
+guards --all                          # check the whole tree
 ```
 
-The unit tests have the `unit` build tag, so `go test ./...` without `-tags unit` runs none of them.
+Guards reports every new upward import across the layer boundary defined in `.guards.yml`. A finding that existed before your branch produces no output — only changes you introduce are reported.
 
-## Set Up the Hook
-
-```sh
-task hook:setup
-```
-
-Before a push, the hook `hooks/pre-push` runs `task test:shellcheck` when the push changes a shell script or a
-hook, and `task hook:validate-go-changes` when the push changes a Go file. For a new branch, it compares the branch
-with the main branch. Set `SKIP_PREPUSH_HOOK=true` to skip the hook for one push.
-
-## Layout
-
-| Path | Contents |
-| --- | --- |
-| `internal/cli/run.go` | The run action: resolve range, load config, build models, run guards, print findings. |
-| `hooks/pre-push`, `scripts/libs/git-hook-prepush.sh` | The pre-push hook. |
-| `.github/workflows/ci.yml` | The CI workflow. On each push, it checks the shell scripts, builds the module, and runs the unit tests and the check for vulnerabilities. |
-| `Taskfile.yml`, `Taskfile.test.yml` | The tasks. |
+Pass `--json` for machine-readable output or `--exit-code` to exit non-zero when there are findings.
