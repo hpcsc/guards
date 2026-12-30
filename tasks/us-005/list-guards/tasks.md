@@ -28,10 +28,10 @@ Story: US-005 in `user-stories/guards.md` (Goals: G1).
 **Behavior:** `config.Parse` and `config.Load` accept the top-level `scripts` list in `.guards.yml` and expose its entries in order on a `Scripts` field of `config.Settings`. A config with no `scripts` key yields an empty `Scripts` list. Validation refuses a script entry that is an empty string, naming its position, consistent with existing check-name validation.
 
 **Acceptance Criteria:**
-- [ ] Parsing a valid config containing a `scripts` list exposes each script path in order on `Settings.Scripts`
-- [ ] `config.Load` on a directory whose `.guards.yml` declares `scripts` returns the same script paths on `Settings.Scripts`
-- [ ] Parsing a config without `scripts` succeeds and yields no script entries
-- [ ] Validation rejects an empty script path with an error identifying the script entry
+- [x] Parsing a valid config containing a `scripts` list exposes each script path in order on `Settings.Scripts`
+- [x] `config.Load` on a directory whose `.guards.yml` declares `scripts` returns the same script paths on `Settings.Scripts`
+- [x] Parsing a config without `scripts` succeeds and yields no script entries
+- [x] Validation rejects an empty script path with an error identifying the script entry
 
 **Affected Files/Modules:**
 - `internal/config/layers.go` — add `Scripts` to `Settings`, decode the `scripts` key in `Parse`, and validate script entries in `Validate`

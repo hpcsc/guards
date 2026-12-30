@@ -26,6 +26,7 @@ type Settings struct {
 	Layers      Layers
 	Conventions []Convention
 	Checks      []string
+	Scripts     []string
 }
 
 func Parse(data []byte) (Settings, error) {
@@ -33,6 +34,7 @@ func Parse(data []byte) (Settings, error) {
 		Layers      *Layers      `yaml:"layers"`
 		Conventions []Convention `yaml:"conventions"`
 		Checks      []string     `yaml:"checks"`
+		Scripts     []string     `yaml:"scripts"`
 	}
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		return Settings{}, err
@@ -41,7 +43,7 @@ func Parse(data []byte) (Settings, error) {
 		return Settings{}, errors.New("missing layers key in config")
 	}
 
-	return Settings{Layers: *doc.Layers, Conventions: doc.Conventions, Checks: doc.Checks}, nil
+	return Settings{Layers: *doc.Layers, Conventions: doc.Conventions, Checks: doc.Checks, Scripts: doc.Scripts}, nil
 }
 
 func (c Settings) Validate() error {
@@ -56,6 +58,11 @@ func (c Settings) Validate() error {
 	for i, check := range c.Checks {
 		if check == "" {
 			return fmt.Errorf("check %d: missing name", i)
+		}
+	}
+	for i, script := range c.Scripts {
+		if script == "" {
+			return fmt.Errorf("script %d: missing path", i)
 		}
 	}
 	return nil

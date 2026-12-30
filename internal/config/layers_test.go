@@ -94,6 +94,36 @@ conventions:
 				Guideline: "go/testing-patterns.md",
 			}, cfg.Conventions[0])
 		})
+
+		t.Run("a config with scripts yields the script paths in order", func(t *testing.T) {
+			doc := []byte(`layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+scripts:
+  - .guards/scripts/check-own-conventions
+  - scripts/check-layers
+`)
+
+			cfg, err := config.Parse(doc)
+			require.NoError(t, err)
+			require.Equal(t, []string{
+				".guards/scripts/check-own-conventions",
+				"scripts/check-layers",
+			}, cfg.Scripts)
+		})
+
+		t.Run("a config without scripts yields no script entries", func(t *testing.T) {
+			doc := []byte(`layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+`)
+
+			cfg, err := config.Parse(doc)
+			require.NoError(t, err)
+			require.Empty(t, cfg.Scripts)
+		})
 	})
 
 	t.Run("validate", func(t *testing.T) {
@@ -127,6 +157,16 @@ checks:
 				Checks: []string{""},
 			}
 			require.ErrorContains(t, cfg.Validate(), "check 0")
+		})
+
+		t.Run("a script with an empty path is refused", func(t *testing.T) {
+			cfg := config.Settings{
+				Layers:  config.Layers{Order: []string{"domain"}, Map: map[string][]string{"domain": {"internal/domain/"}}},
+				Scripts: []string{".guards/scripts/check-own-conventions", ""},
+			}
+			err := cfg.Validate()
+			require.ErrorContains(t, err, "script 1")
+			require.ErrorContains(t, err, "missing path")
 		})
 
 		t.Run("a wildcard folder prefix passes", func(t *testing.T) {

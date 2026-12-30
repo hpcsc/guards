@@ -96,6 +96,25 @@ checks:
 		require.Equal(t, []string{"file-named-for-type"}, cfg.Checks)
 	})
 
+	t.Run("a config that declares scripts loads them", func(t *testing.T) {
+		dir := t.TempDir()
+		writeConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+scripts:
+  - .guards/scripts/check-own-conventions
+  - scripts/check-layers
+`)
+
+		cfg, err := config.Load(dir)
+		require.NoError(t, err)
+		require.Equal(t, []string{
+			".guards/scripts/check-own-conventions",
+			"scripts/check-layers",
+		}, cfg.Scripts)
+	})
+
 	t.Run("a directory with no config is an error naming the missing file", func(t *testing.T) {
 		_, err := config.Load(t.TempDir())
 		require.ErrorIs(t, err, os.ErrNotExist)

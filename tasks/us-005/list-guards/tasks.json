@@ -18,7 +18,7 @@
         "internal/config/layers_test.go",
         "internal/config/load_test.go"
       ],
-      "done": false
+      "done": true
     },
     {
       "n": 2,
@@ -52,7 +52,9 @@
         "internal/config/load.go:11-26",
         "internal/cli/run_test.go:230-260"
       ],
-      "depends_on": [2],
+      "depends_on": [
+        2
+      ],
       "affected_files": [
         "internal/cli/list.go",
         "internal/cli/root.go",
@@ -72,7 +74,9 @@
         "internal/cli/run.go:54-82",
         "internal/config/layers.go:64-88"
       ],
-      "depends_on": [3],
+      "depends_on": [
+        3
+      ],
       "affected_files": [
         "internal/cli/list.go",
         "internal/cli/list_test.go"
@@ -90,7 +94,9 @@
         "task:3",
         "task:4"
       ],
-      "depends_on": [4],
+      "depends_on": [
+        4
+      ],
       "affected_files": [
         "internal/cli/list.go",
         "internal/cli/list_test.go"
