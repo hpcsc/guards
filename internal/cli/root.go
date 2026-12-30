@@ -38,6 +38,7 @@ func newCommand() *cli.Command {
 		Commands: []*cli.Command{
 			newVersionCommand(),
 			newUpdateCommand(),
+			newListCommand(),
 		},
 	}
 }

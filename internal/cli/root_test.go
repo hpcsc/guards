@@ -20,7 +20,7 @@ func TestNewCommand(t *testing.T) {
 		require.NotNil(t, cmd.Action)
 	})
 
-	t.Run("version and update subcommands are registered", func(t *testing.T) {
+	t.Run("version, update and list subcommands are registered", func(t *testing.T) {
 		cmd := newCommand()
 		names := make(map[string]bool)
 		for _, sub := range cmd.Commands {
@@ -28,6 +28,7 @@ func TestNewCommand(t *testing.T) {
 		}
 		require.True(t, names["version"], "version subcommand missing")
 		require.True(t, names["update"], "update subcommand missing")
+		require.True(t, names["list"], "list subcommand missing")
 	})
 
 	t.Run("the base, exit-code, json, rule and all flags are declared", func(t *testing.T) {

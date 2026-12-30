@@ -88,11 +88,11 @@ Story: US-005 in `user-stories/guards.md` (Goals: G1).
 **Behavior:** The root `guards` command registers a `list` subcommand. Running `guards list` prints a plain-text table to the command's root writer with a header and one row per built-in kind from the catalog, showing the kind name, its engine (`adapter` or `ast-grep`), and a status column marking every built-in kind `inactive`. When `.guards.yml` is absent in the current working directory — including outside any git repository — `guards list` exits without error, requires no range flags or arguments, and prints all built-in kinds as inactive. `guards list` never runs guards, invokes `ast-grep`, or shells out to git. A `.guards.yml` that exists but fails to parse or validate returns an error.
 
 **Acceptance Criteria:**
-- [ ] `newCommand` registers `list` alongside `version` and `update`
-- [ ] Running `guards list` with no arguments in a directory with no `.guards.yml` succeeds and prints a table containing every catalog kind with engine `adapter` or `ast-grep` and status `inactive`
-- [ ] Running `guards list` outside a git repository succeeds and prints no script rows and all built-in kinds as inactive
-- [ ] `guards list` requires neither `--base` nor a positional range and does not invoke git or `ast-grep` (for example, it succeeds with an empty `PATH` when git and `ast-grep` would be unreachable)
-- [ ] A malformed or invalid `.guards.yml` in the current directory causes `guards list` to return an error
+- [x] `newCommand` registers `list` alongside `version` and `update`
+- [x] Running `guards list` with no arguments in a directory with no `.guards.yml` succeeds and prints a table containing every catalog kind with engine `adapter` or `ast-grep` and status `inactive`
+- [x] Running `guards list` outside a git repository succeeds and prints no script rows and all built-in kinds as inactive
+- [x] `guards list` requires neither `--base` nor a positional range and does not invoke git or `ast-grep` (for example, it succeeds with an empty `PATH` when git and `ast-grep` would be unreachable)
+- [x] A malformed or invalid `.guards.yml` in the current directory causes `guards list` to return an error
 
 **Affected Files/Modules:**
 - `internal/cli/list.go` — new file implementing the `list` command and table output
