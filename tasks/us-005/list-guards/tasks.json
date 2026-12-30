@@ -37,7 +37,7 @@
         "internal/guard/kind_test.go",
         "internal/cli/list_test.go"
       ],
-      "done": false
+      "done": true
     },
     {
       "n": 3,

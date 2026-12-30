@@ -58,11 +58,11 @@ Story: US-005 in `user-stories/guards.md` (Goals: G1).
 **Behavior:** The `guard` package exposes a `Kind` type (with `Name` and `Engine` fields) and a `BuiltInKinds` function returning every built-in kind the tool can run with its engine: `no-import-up` and `file-named-for-type` on the `adapter` engine, and `forbid-name` and `require-pattern` on the `ast-grep` engine. The returned list is in a deterministic order and is independent of the caller mutating the returned slice. A test confirms the catalog's convention kinds match the kinds supported by convention-checker construction, and that adapter kinds are exactly the model guards the runner dispatches by name.
 
 **Acceptance Criteria:**
-- [ ] `BuiltInKinds` returns `no-import-up` and `file-named-for-type` with engine `adapter`
-- [ ] `BuiltInKinds` returns `forbid-name` and `require-pattern` with engine `ast-grep`
-- [ ] Every `convention` kind accepted by `NewConventionChecker` appears in the catalog with engine `ast-grep`, and every catalog `ast-grep` kind is accepted by `NewConventionChecker`
-- [ ] The catalog's `adapter` kinds are exactly the model guard names registered in `guardsByName`
-- [ ] Repeated calls to `BuiltInKinds` return the same names and engines in the same order
+- [x] `BuiltInKinds` returns `no-import-up` and `file-named-for-type` with engine `adapter`
+- [x] `BuiltInKinds` returns `forbid-name` and `require-pattern` with engine `ast-grep`
+- [x] Every `convention` kind accepted by `NewConventionChecker` appears in the catalog with engine `ast-grep`, and every catalog `ast-grep` kind is accepted by `NewConventionChecker`
+- [x] The catalog's `adapter` kinds are exactly the model guard names registered in `guardsByName`
+- [x] Repeated calls to `BuiltInKinds` return the same names and engines in the same order
 
 **Affected Files/Modules:**
 - `internal/guard/kind.go` — new file defining `Kind` and `BuiltInKinds`
