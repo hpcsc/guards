@@ -62,3 +62,24 @@
 - Observed: task 2 — us-009-file-name-guard
 - Learning: A normalize/case-fold helper used only for equality comparison (applied to both operands) makes the ToLower↔ToUpper mutant equivalent, because both operands get the same fold. When accepting that mutant, the accurate reason is "both comparison sides are folded", not "the mapping stays injective" — injectivity is false below 'A' in a hand-rolled byte loop.
 - Apply when: accepting a LIVED INVERT_CALL mutant on a case-folding or name-normalizing function used for equality
+
+## fixup-mark-untouched-when-fix-is-a-new-file
+- Type: convention
+- Recorded: 2026-12-30
+- Observed: us-005-list-guards
+- Learning: clerk fixup mark returns "untouched" (not "ambiguous") for an audit fix that adds a brand-new file, because no commit in range touches that path, and --onto does not help. Fold it manually: commit the new file with git commit --fixup=<target sha>, then clerk fixup replay. Prefer adding the test to a file the target commit already touches instead of a new one.
+- Apply when: folding an audit fix that is a brand-new file (a test or helper) into a commit that did not create it
+
+## bidirectional-set-agreement-needs-both-direction-tests
+- Type: recurring-finding
+- Recorded: 2026-12-30
+- Observed: us-005-list-guards
+- Learning: When a criterion asserts two registries hold the same set of keys (every convention kind accepted by the checker appears in the catalog, and every catalog ast-grep kind is accepted), a test that walks only one registry proves only one direction. Walk both: enumerate each map's keys and assert membership in the other. A one-direction test passes green when a kind is added to the checker registry but not the catalog, so guards list silently drops it.
+- Apply when: testing that a registry, catalog or map and another map hold the same key set, or that two lookups agree
+
+## plan-vocabulary-is-not-code-vocabulary
+- Type: convention
+- Recorded: 2026-12-30
+- Observed: us-005-list-guards
+- Learning: Words a task plan uses to describe a concept are not automatically the codebase's word for it, and the guidelines/design audit lens flags a plan word that leaks into a type, field, file or test name as two names for one concept. Name code by the word the surrounding code already uses (Kind/BuiltInKinds), not the plan's title word.
+- Apply when: naming a new type, field, file or test from a task plan that describes the concept with its own word
