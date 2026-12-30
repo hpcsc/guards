@@ -26,18 +26,33 @@ func listGuards(_ context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("get working directory: %w", err)
 	}
 
-	_, err = config.Load(wd)
+	cfg, err := config.Load(wd)
+	hasConfig := true
 	if errors.Is(err, os.ErrNotExist) {
-		err = nil
-	}
-	if err != nil {
+		hasConfig = false
+	} else if err != nil {
 		return err
+	}
+
+	enabled := map[string]bool{}
+	if hasConfig {
+		enabled["no-import-up"] = true
+		for _, check := range cfg.Checks {
+			enabled[check] = true
+		}
+		for _, convention := range cfg.Conventions {
+			enabled[convention.Kind] = true
+		}
 	}
 
 	w := tabwriter.NewWriter(cmd.Root().Writer, 0, 0, 2, ' ', 0)
 	fmt.Fprintln(w, "KIND\tENGINE\tSTATUS")
 	for _, kind := range guard.BuiltInKinds() {
-		fmt.Fprintf(w, "%s\t%s\t%s\n", kind.Name, kind.Engine, "inactive")
+		status := "inactive"
+		if enabled[kind.Name] {
+			status = "enabled"
+		}
+		fmt.Fprintf(w, "%s\t%s\t%s\n", kind.Name, kind.Engine, status)
 	}
 	return w.Flush()
 }

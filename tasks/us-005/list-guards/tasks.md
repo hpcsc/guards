@@ -121,11 +121,11 @@ Story: US-005 in `user-stories/guards.md` (Goals: G1).
 **Behavior:** When a valid `.guards.yml` exists in the current working directory, `guards list` marks built-in kinds enabled in that config as `enabled` and others as `inactive`, with visibly distinct status text in the status column. A model kind is enabled when it is named in `checks` or is `no-import-up`, which the runner always enables by default when a config is loaded; other model kinds are `inactive` unless listed in `checks`. A convention kind (`forbid-name` or `require-pattern`) is enabled when at least one convention entry in `conventions` uses that kind, and is `inactive` when no convention entry uses it. Rows for enabled kinds still show the kind's name and engine.
 
 **Acceptance Criteria:**
-- [ ] A config listing `file-named-for-type` in `checks` marks `file-named-for-type` as `enabled` and `no-import-up` as `enabled`
-- [ ] A config omitting `file-named-for-type` from `checks` marks `file-named-for-type` as `inactive`
-- [ ] A config with a `forbid-name` convention and no `require-pattern` convention marks `forbid-name` as `enabled` and `require-pattern` as `inactive`
-- [ ] Enabled rows carry the `enabled` label while inactive rows carry the `inactive` label, so the two states are distinguishable in plain output without color
-- [ ] `guards list` returns success and runs no checks when enabled guards are present in a repository with no git range configured
+- [x] A config listing `file-named-for-type` in `checks` marks `file-named-for-type` as `enabled` and `no-import-up` as `enabled`
+- [x] A config omitting `file-named-for-type` from `checks` marks `file-named-for-type` as `inactive`
+- [x] A config with a `forbid-name` convention and no `require-pattern` convention marks `forbid-name` as `enabled` and `require-pattern` as `inactive`
+- [x] Enabled rows carry the `enabled` label while inactive rows carry the `inactive` label, so the two states are distinguishable in plain output without color
+- [x] `guards list` returns success and runs no checks when enabled guards are present in a repository with no git range configured
 
 **Affected Files/Modules:**
 - `internal/cli/list.go` — derive per-kind enabled state from loaded `config.Settings` and render it in the status column

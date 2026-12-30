@@ -81,7 +81,7 @@
         "internal/cli/list.go",
         "internal/cli/list_test.go"
       ],
-      "done": false
+      "done": true
     },
     {
       "n": 5,
