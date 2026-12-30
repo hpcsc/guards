@@ -1,0 +1,31 @@
+design: planned
+types:
+  - name: Settings
+    package: config
+    change: changed
+    does: carries the layer map, conventions, enabled check names, and script guard paths from .guards.yml
+    owns: [layers, conventions, check names, script paths]
+    fields: [Layers, Conventions, Checks, Scripts]
+    methods: []
+  - name: Kind
+    package: guard
+    change: new
+    does: names one built-in guard kind and the engine that runs it
+    owns: [the built-in kind name, the engine name]
+    fields: [Name, Engine]
+    methods: []
+functions:
+  - BuiltInKinds() []Kind
+words:
+  - concept: one guard kind the tool knows about
+    word: kind
+    not: [rule type, check type]
+  - concept: what runs a kind, adapter or ast-grep
+    word: engine
+    not: [backend, runner, mechanism]
+  - concept: whether the repository's config turns a kind on
+    word: enabled
+    not: [active, on, configured]
+  - concept: a repository script listed under scripts in .guards.yml
+    word: script
+    not: [custom check, external check]

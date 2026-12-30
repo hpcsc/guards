@@ -1,0 +1,102 @@
+{
+  "tasks": [
+    {
+      "n": 1,
+      "title": "Read script guard paths from the config file",
+      "language": "Go",
+      "testable": true,
+      "certainty": "high",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/config/layers.go:25-62",
+        "internal/config/layers_test.go:13-39",
+        "internal/config/load_test.go:45-68"
+      ],
+      "depends_on": [],
+      "affected_files": [
+        "internal/config/layers.go",
+        "internal/config/layers_test.go",
+        "internal/config/load_test.go"
+      ],
+      "done": false
+    },
+    {
+      "n": 2,
+      "title": "Define the catalog of built-in kinds and their engines",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/guard/convention_checker.go:20-36",
+        "internal/guard/no_import_up_test.go:1-20"
+      ],
+      "depends_on": [],
+      "affected_files": [
+        "internal/guard/kind.go",
+        "internal/guard/kind_test.go",
+        "internal/cli/list_test.go"
+      ],
+      "done": false
+    },
+    {
+      "n": 3,
+      "title": "Add the `guards list` subcommand with missing-config handling",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/cli/root.go:25-54",
+        "internal/cli/update.go:21-32",
+        "internal/config/load.go:11-26",
+        "internal/cli/run_test.go:230-260"
+      ],
+      "depends_on": [2],
+      "affected_files": [
+        "internal/cli/list.go",
+        "internal/cli/root.go",
+        "internal/cli/root_test.go",
+        "internal/cli/list_test.go"
+      ],
+      "done": false
+    },
+    {
+      "n": 4,
+      "title": "Mark built-in kinds enabled by the repository config",
+      "language": "Go",
+      "testable": true,
+      "certainty": "medium",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "internal/cli/run.go:54-82",
+        "internal/config/layers.go:64-88"
+      ],
+      "depends_on": [3],
+      "affected_files": [
+        "internal/cli/list.go",
+        "internal/cli/list_test.go"
+      ],
+      "done": false
+    },
+    {
+      "n": 5,
+      "title": "Show configured script guards with their path",
+      "language": "Go",
+      "testable": true,
+      "certainty": "high",
+      "blast_radius": "low",
+      "patterns_to_follow": [
+        "task:3",
+        "task:4"
+      ],
+      "depends_on": [4],
+      "affected_files": [
+        "internal/cli/list.go",
+        "internal/cli/list_test.go"
+      ],
+      "done": false
+    }
+  ],
+  "design_file": "tasks/us-005/list-guards/design.yaml"
+}
