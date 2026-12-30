@@ -54,5 +54,8 @@ func listGuards(_ context.Context, cmd *cli.Command) error {
 		}
 		fmt.Fprintf(w, "%s\t%s\t%s\n", kind.Name, kind.Engine, status)
 	}
+	for _, script := range cfg.Scripts {
+		fmt.Fprintf(w, "%s\t%s\t%s\n", script, "script", "enabled")
+	}
 	return w.Flush()
 }

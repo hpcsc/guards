@@ -50,6 +50,14 @@ func inactiveBuiltInRows() [][]string {
 	return builtInRows(nil)
 }
 
+func scriptRows(scripts ...string) [][]string {
+	rows := make([][]string, 0, len(scripts))
+	for _, script := range scripts {
+		rows = append(rows, []string{script, "script", "enabled"})
+	}
+	return rows
+}
+
 func writeListConfig(t *testing.T, dir, content string) {
 	t.Helper()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".guards.yml"), []byte(content), 0o600))
@@ -218,6 +226,66 @@ conventions:
 				"file-named-for-type": true,
 				"require-pattern":     true,
 			}), tableRows(out))
+		})
+	})
+
+	t.Run("script guards", func(t *testing.T) {
+		t.Run("lists each configured script in order after built-in kinds", func(t *testing.T) {
+			dir := t.TempDir()
+			writeListConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+scripts:
+  - .guards/scripts/check-own-conventions
+  - scripts/check-layers
+`)
+
+			out, err := runList(t, dir)
+			require.NoError(t, err)
+			expected := append(
+				builtInRows(map[string]bool{"no-import-up": true}),
+				scriptRows(".guards/scripts/check-own-conventions", "scripts/check-layers")...,
+			)
+			require.Equal(t, expected, tableRows(out))
+		})
+
+		t.Run("does not execute scripts and succeeds when a script is missing or not executable", func(t *testing.T) {
+			dir := t.TempDir()
+			marker := filepath.Join(dir, "executed")
+			script := "#!/bin/sh\ntouch " + marker + "\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "not-executable.sh"), []byte(script), 0o644))
+			writeListConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+scripts:
+  - not-executable.sh
+  - .guards/scripts/missing
+`)
+
+			out, err := runList(t, dir)
+			require.NoError(t, err)
+			require.Equal(t, append(
+				builtInRows(map[string]bool{"no-import-up": true}),
+				scriptRows("not-executable.sh", ".guards/scripts/missing")...,
+			), tableRows(out))
+			_, err = os.Stat(marker)
+			require.ErrorIs(t, err, os.ErrNotExist)
+		})
+
+		t.Run("a config without scripts produces only built-in rows", func(t *testing.T) {
+			dir := t.TempDir()
+			writeListConfig(t, dir, `layers:
+  order: [domain]
+  map:
+    domain: ["internal/domain/"]
+scripts: []
+`)
+
+			out, err := runList(t, dir)
+			require.NoError(t, err)
+			require.Equal(t, builtInRows(map[string]bool{"no-import-up": true}), tableRows(out))
 		})
 	})
 }

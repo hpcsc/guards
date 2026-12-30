@@ -101,7 +101,7 @@
         "internal/cli/list.go",
         "internal/cli/list_test.go"
       ],
-      "done": false
+      "done": true
     }
   ],
   "design_file": "tasks/us-005/list-guards/design.yaml"

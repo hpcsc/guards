@@ -150,11 +150,11 @@ Story: US-005 in `user-stories/guards.md` (Goals: G1).
 **Behavior:** When the loaded config declares paths under `scripts`, `guards list` prints an additional row for each declared script path, in the order they appear in the config, showing the script path, a script engine label, and the `enabled` status. Script rows appear after the built-in kind rows. Configs without `scripts` and directories without `.guards.yml` produce only the built-in kind rows.
 
 **Acceptance Criteria:**
-- [ ] Each path in the config's `scripts` list appears on its own row of the output
-- [ ] Every script row includes the full script path as written in the config and status `enabled`
-- [ ] Script rows are distinguishable from built-in kind rows (their engine label identifies them as scripts rather than `adapter` or `ast-grep`)
-- [ ] A config with an empty or absent `scripts` list produces no script rows
-- [ ] `guards list` does not execute the listed scripts and succeeds even when a listed script file does not exist or is not executable
+- [x] Each path in the config's `scripts` list appears on its own row of the output
+- [x] Every script row includes the full script path as written in the config and status `enabled`
+- [x] Script rows are distinguishable from built-in kind rows (their engine label identifies them as scripts rather than `adapter` or `ast-grep`)
+- [x] A config with an empty or absent `scripts` list produces no script rows
+- [x] `guards list` does not execute the listed scripts and succeeds even when a listed script file does not exist or is not executable
 
 **Affected Files/Modules:**
 - `internal/cli/list.go` — append script guard rows from `Settings.Scripts` to the table output
